@@ -46,40 +46,42 @@ export const NodeItem: React.FC<NodeItemProps> = ({
     <div className="select-none">
       <div
         className={`
-          flex items-center py-1.5 px-2 rounded-md transition-all duration-150
-          ${node.code_ptr ? 'hover:bg-[#161b22] cursor-pointer' : 'cursor-default'}
+          group flex items-center py-2 px-3 rounded-lg transition-all duration-200
+          ${node.code_ptr ? 'hover:bg-[#161b22] hover:shadow-sm cursor-pointer hover:translate-x-1' : 'cursor-default'}
           ${getChangeTypeColor(node.changeType)}
         `}
-        style={{ paddingLeft: `${level * 16 + 8}px` }}
+        style={{ paddingLeft: `${level * 20 + 8}px` }}
         onClick={handleClick}
       >
         {hasChildren && (
           <button
             onClick={handleToggle}
-            className="mr-1.5 w-4 h-4 flex items-center justify-center hover:bg-[#30363d] rounded text-[#8b949e] text-xs"
+            className="mr-2 w-5 h-5 flex items-center justify-center hover:bg-[#30363d] rounded-md text-[#8b949e] hover:text-[#c9d1d9] text-xs transition-all"
           >
-            {isExpanded ? '▼' : '▶'}
+            <svg className={`w-3 h-3 transition-transform duration-200 ${isExpanded ? 'rotate-90' : 'rotate-0'}`} fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
+            </svg>
           </button>
         )}
-        {!hasChildren && <span className="w-4 mr-1.5"></span>}
+        {!hasChildren && <span className="w-5 mr-2"></span>}
 
-        <span className="mr-2 text-sm">
+        <span className="mr-2.5 text-base flex-shrink-0">
           {getChangeTypeIcon(node.changeType)}
         </span>
 
-        <span className={`text-sm flex-1 ${node.code_ptr ? 'font-mono font-medium text-[#c9d1d9]' : 'font-normal text-[#8b949e]'}`}>
+        <span className={`text-sm flex-1 ${node.code_ptr ? 'font-mono font-semibold text-[#c9d1d9] group-hover:text-white' : 'font-normal text-[#8b949e]'}`}>
           {highlightText(node.text)}
         </span>
 
         {node.code_ptr && (
-          <span className="ml-auto text-xs text-[#8b949e] font-mono bg-[#0d1117] px-2 py-0.5 rounded border border-[#30363d]">
+          <span className="ml-auto text-xs text-[#6e7681] group-hover:text-[#8b949e] font-mono bg-[#161b22] group-hover:bg-[#21262d] px-2.5 py-1 rounded-md border border-[#30363d] transition-all shadow-sm">
             :{node.code_ptr.line}
           </span>
         )}
       </div>
 
       {hasChildren && isExpanded && (
-        <div>
+        <div className="animate-fadeIn">
           {node.children!.map((child, index) => (
             <NodeItem
               key={index}
