@@ -15,17 +15,17 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   onFilterChange
 }) => {
   return (
-    <div className="p-5 bg-white border-b border-gray-200 space-y-4">
+    <div className="p-4 bg-[#0d1117] border-b border-[#30363d] space-y-3">
       <div className="relative">
         <input
           type="text"
           placeholder="Search changes..."
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="w-full px-4 py-3 pl-11 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-sm"
+          className="w-full px-3 py-2 pl-9 bg-[#161b22] border border-[#30363d] rounded-md text-[#c9d1d9] text-sm placeholder-[#8b949e] focus:outline-none focus:ring-2 focus:ring-[#1f6feb] focus:border-[#1f6feb] transition-all"
         />
         <svg
-          className="absolute left-4 top-3.5 h-5 w-5 text-gray-400"
+          className="absolute left-3 top-2.5 h-4 w-4 text-[#8b949e]"
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -42,40 +42,40 @@ export const SearchBar: React.FC<SearchBarProps> = ({
       <div className="flex gap-2 flex-wrap">
         <button
           onClick={() => onFilterChange(undefined)}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+          className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
             !filterType
-              ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-md'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              ? 'bg-[#1f6feb] text-white'
+              : 'bg-[#21262d] text-[#c9d1d9] hover:bg-[#30363d] border border-[#30363d]'
           }`}
         >
-          All Changes
+          All
         </button>
         <button
           onClick={() => onFilterChange(ChangeType.ADDED)}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+          className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
             filterType === ChangeType.ADDED
-              ? 'bg-gradient-to-r from-green-500 to-green-600 text-white shadow-md'
-              : 'bg-green-50 text-green-700 hover:bg-green-100 border border-green-200'
+              ? 'bg-[#238636] text-white'
+              : 'bg-[#21262d] text-[#3fb950] hover:bg-[#30363d] border border-[#30363d]'
           }`}
         >
           + Added
         </button>
         <button
           onClick={() => onFilterChange(ChangeType.MODIFIED)}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+          className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
             filterType === ChangeType.MODIFIED
-              ? 'bg-gradient-to-r from-yellow-500 to-yellow-600 text-white shadow-md'
-              : 'bg-yellow-50 text-yellow-700 hover:bg-yellow-100 border border-yellow-200'
+              ? 'bg-[#9e6a03] text-white'
+              : 'bg-[#21262d] text-[#d29922] hover:bg-[#30363d] border border-[#30363d]'
           }`}
         >
           ~ Modified
         </button>
         <button
           onClick={() => onFilterChange(ChangeType.DELETED)}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+          className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
             filterType === ChangeType.DELETED
-              ? 'bg-gradient-to-r from-red-500 to-red-600 text-white shadow-md'
-              : 'bg-red-50 text-red-700 hover:bg-red-100 border border-red-200'
+              ? 'bg-[#da3633] text-white'
+              : 'bg-[#21262d] text-[#f85149] hover:bg-[#30363d] border border-[#30363d]'
           }`}
         >
           - Deleted

@@ -37,7 +37,7 @@ export const NodeItem: React.FC<NodeItemProps> = ({
     const parts = text.split(new RegExp(`(${searchQuery})`, 'gi'));
     return parts.map((part, i) =>
       part.toLowerCase() === searchQuery.toLowerCase()
-        ? <mark key={i} className="bg-yellow-300">{part}</mark>
+        ? <mark key={i} className="bg-[#9e6a03] text-white px-1 rounded">{part}</mark>
         : part
     );
   };
@@ -46,33 +46,33 @@ export const NodeItem: React.FC<NodeItemProps> = ({
     <div className="select-none">
       <div
         className={`
-          flex items-center py-2 px-3 rounded transition-all duration-150
-          ${node.code_ptr ? 'hover:bg-gray-100 cursor-pointer hover:shadow-sm' : 'cursor-default'}
+          flex items-center py-1.5 px-2 rounded-md transition-all duration-150
+          ${node.code_ptr ? 'hover:bg-[#161b22] cursor-pointer' : 'cursor-default'}
           ${getChangeTypeColor(node.changeType)}
         `}
-        style={{ paddingLeft: `${level * 16 + 12}px` }}
+        style={{ paddingLeft: `${level * 16 + 8}px` }}
         onClick={handleClick}
       >
         {hasChildren && (
           <button
             onClick={handleToggle}
-            className="mr-1 w-4 h-4 flex items-center justify-center hover:bg-gray-200 rounded"
+            className="mr-1.5 w-4 h-4 flex items-center justify-center hover:bg-[#30363d] rounded text-[#8b949e] text-xs"
           >
             {isExpanded ? '▼' : '▶'}
           </button>
         )}
-        {!hasChildren && <span className="w-4 mr-1"></span>}
+        {!hasChildren && <span className="w-4 mr-1.5"></span>}
 
-        <span className="mr-2 font-bold text-sm">
+        <span className="mr-2 text-sm">
           {getChangeTypeIcon(node.changeType)}
         </span>
 
-        <span className={`text-sm flex-1 ${node.code_ptr ? 'font-mono font-medium' : 'font-normal text-gray-700'}`}>
+        <span className={`text-sm flex-1 ${node.code_ptr ? 'font-mono font-medium text-[#c9d1d9]' : 'font-normal text-[#8b949e]'}`}>
           {highlightText(node.text)}
         </span>
 
         {node.code_ptr && (
-          <span className="ml-auto text-xs text-gray-500 font-mono bg-gray-100 px-2 py-0.5 rounded">
+          <span className="ml-auto text-xs text-[#8b949e] font-mono bg-[#0d1117] px-2 py-0.5 rounded border border-[#30363d]">
             :{node.code_ptr.line}
           </span>
         )}

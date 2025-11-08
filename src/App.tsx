@@ -203,33 +203,37 @@ function App() {
   };
 
   return (
-    <div className="h-screen flex flex-col bg-gradient-to-br from-gray-50 to-gray-100">
-      {/* Top Header */}
-      <header className="bg-gradient-to-r from-slate-800 via-slate-700 to-slate-800 text-white px-6 py-4 shadow-xl border-b border-slate-600">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <div className="bg-gradient-to-br from-blue-500 to-indigo-600 p-2 rounded-lg shadow-lg">
-              <svg className="w-7 h-7" fill="currentColor" viewBox="0 0 24 24">
+    <div className="h-screen flex flex-col bg-[#0d1117]">
+      {/* Top Header - GitHub Style */}
+      <header className="bg-[#161b22] border-b border-[#30363d] px-4 py-3">
+        <div className="flex items-center justify-between max-w-screen-2xl mx-auto">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3">
+              <svg className="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 24 24">
                 <path d="M9 3L5 6.99h3V14h2V6.99h3L9 3zm7 14.01V10h-2v7.01h-3L15 21l4-3.99h-3z"/>
               </svg>
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight">DiffMaps</h1>
-              <p className="text-sm text-slate-300 font-medium">Hierarchical Code Change Visualization</p>
+              <div>
+                <h1 className="text-lg font-semibold text-white">DiffMaps</h1>
+                <p className="text-xs text-[#8b949e]">Code change visualization</p>
+              </div>
             </div>
           </div>
-          <div className="flex items-center space-x-4">
-            <div className="text-sm text-slate-300 bg-slate-700/50 px-4 py-2 rounded-lg border border-slate-600">
-              <span className="font-semibold text-white">{diffMap.sections.length}</span> sections
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 text-sm text-[#8b949e] bg-[#21262d] px-3 py-1.5 rounded-md border border-[#30363d]">
+              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M2 2.5A2.5 2.5 0 014.5 0h8.75a.75.75 0 01.75.75v12.5a.75.75 0 01-.75.75h-2.5a.75.75 0 110-1.5h1.75v-2h-8a1 1 0 00-.714 1.7.75.75 0 01-1.072 1.05A2.495 2.495 0 012 11.5v-9zm10.5-1V9h-8c-.356 0-.694.074-1 .208V2.5a1 1 0 011-1h8zM5 12.25v3.25a.25.25 0 00.4.2l1.45-1.087a.25.25 0 01.3 0L8.6 15.7a.25.25 0 00.4-.2v-3.25a.25.25 0 00-.25-.25h-3.5a.25.25 0 00-.25.25z"/>
+              </svg>
+              <span className="font-medium text-white">{diffMap.sections.length}</span>
+              <span>sections</span>
             </div>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <div className="flex-1 flex overflow-hidden gap-1">
+      <div className="flex-1 flex overflow-hidden">
         {/* Left Panel - Tree View */}
-        <div className="w-1/3 min-w-[400px] max-w-[600px] overflow-auto shadow-lg">
+        <div className="w-[380px] border-r border-[#30363d] overflow-auto">
           <DiffMapTree
             sections={diffMap.sections}
             onNodeClick={handleNodeClick}
@@ -241,7 +245,7 @@ function App() {
         </div>
 
         {/* Right Panel - Diff Viewer */}
-        <div className="flex-1 overflow-hidden shadow-lg">
+        <div className="flex-1 overflow-hidden">
           <DiffViewer
             selectedNode={selectedNode}
             beforeContent={beforeContent}

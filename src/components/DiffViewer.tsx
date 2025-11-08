@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Node, ChangeType } from '../types/diffmap';
 
 interface DiffViewerProps {
@@ -7,19 +7,28 @@ interface DiffViewerProps {
   afterContent: string;
 }
 
+interface DiffLine {
+  type: 'added' | 'removed' | 'context' | 'info';
+  oldLineNum?: number;
+  newLineNum?: number;
+  content: string;
+}
+
 export const DiffViewer: React.FC<DiffViewerProps> = ({
   selectedNode,
   beforeContent,
   afterContent
 }) => {
+  const [copiedLine, setCopiedLine] = useState<number | null>(null);
+
   if (!selectedNode) {
     return (
-      <div className="h-full flex items-center justify-center bg-gradient-to-br from-gray-50 to-slate-50">
-        <div className="text-center text-gray-500 max-w-md">
-          <div className="bg-white p-8 rounded-2xl shadow-lg border border-gray-200">
-            <div className="bg-gradient-to-br from-blue-100 to-indigo-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
+      <div className="h-full flex items-center justify-center bg-[#0d1117]">
+        <div className="text-center text-[#8b949e] max-w-md">
+          <div className="bg-[#161b22] p-8 rounded-lg border border-[#30363d]">
+            <div className="bg-[#1f6feb]/10 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 border border-[#1f6feb]/20">
               <svg
-                className="w-10 h-10 text-blue-600"
+                className="w-10 h-10 text-[#58a6ff]"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -32,131 +41,244 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({
                 />
               </svg>
             </div>
-            <p className="text-xl font-bold text-gray-800 mb-2">No File Selected</p>
-            <p className="text-sm text-gray-600">Click on any node with a file link in the tree to view its diff</p>
+            <p className="text-lg font-semibold text-[#c9d1d9] mb-2">No File Selected</p>
+            <p className="text-sm text-[#8b949e]">Click on any node with a file link in the tree to view its diff</p>
           </div>
         </div>
       </div>
     );
   }
 
-  const renderLineNumbers = (content: string) => {
-    const lines = content.split('\n');
-    return lines.map((_, index) => (
-      <div key={index} className="text-gray-500 text-right pr-4 select-none">
-        {index + 1}
-      </div>
-    ));
+  // Generate unified diff
+  const generateUnifiedDiff = (): DiffLine[] => {
+    const beforeLines = beforeContent.split('\n');
+    const afterLines = afterContent.split('\n');
+    const diffLines: DiffLine[] = [];
+
+    // Add file header
+    if (selectedNode.code_ptr) {
+      diffLines.push({
+        type: 'info',
+        content: `@@ ${selectedNode.code_ptr.file} @@`
+      });
+    }
+
+    const changeType = selectedNode.changeType;
+
+    if (changeType === ChangeType.ADDED) {
+      // All lines are additions
+      afterLines.forEach((line, index) => {
+        diffLines.push({
+          type: 'added',
+          newLineNum: index + 1,
+          content: line
+        });
+      });
+    } else if (changeType === ChangeType.DELETED) {
+      // All lines are deletions
+      beforeLines.forEach((line, index) => {
+        diffLines.push({
+          type: 'removed',
+          oldLineNum: index + 1,
+          content: line
+        });
+      });
+    } else {
+      // Modified - show context with changes
+      const maxLines = Math.max(beforeLines.length, afterLines.length);
+      let oldLineNum = 1;
+      let newLineNum = 1;
+
+      for (let i = 0; i < maxLines; i++) {
+        const beforeLine = beforeLines[i];
+        const afterLine = afterLines[i];
+
+        if (beforeLine !== afterLine) {
+          // Lines differ
+          if (beforeLine !== undefined) {
+            diffLines.push({
+              type: 'removed',
+              oldLineNum: oldLineNum++,
+              content: beforeLine
+            });
+          }
+          if (afterLine !== undefined) {
+            diffLines.push({
+              type: 'added',
+              newLineNum: newLineNum++,
+              content: afterLine
+            });
+          }
+        } else {
+          // Context line (unchanged)
+          diffLines.push({
+            type: 'context',
+            oldLineNum: oldLineNum++,
+            newLineNum: newLineNum++,
+            content: beforeLine || ''
+          });
+        }
+      }
+    }
+
+    return diffLines;
   };
 
-  const renderContent = (content: string, type: 'before' | 'after') => {
-    const lines = content.split('\n');
-    const bgColor = type === 'before' ? 'bg-red-50' : 'bg-green-50';
-    const highlightColor = type === 'before' ? 'bg-red-100' : 'bg-green-100';
+  const unifiedDiff = generateUnifiedDiff();
 
-    return lines.map((line, index) => {
-      const isEmpty = line.trim() === '';
-      const isChanged = !isEmpty && (
-        (type === 'before' && selectedNode.changeType === ChangeType.DELETED) ||
-        (type === 'after' && selectedNode.changeType === ChangeType.ADDED) ||
-        selectedNode.changeType === ChangeType.MODIFIED
-      );
+  const handleLineClick = (line: DiffLine) => {
+    if (!selectedNode.code_ptr) return;
 
-      return (
-        <div
-          key={index}
-          className={`px-4 font-mono text-sm whitespace-pre ${
-            isChanged ? highlightColor : ''
-          }`}
-        >
-          {line || ' '}
-        </div>
-      );
+    const lineNum = line.newLineNum || line.oldLineNum;
+    if (!lineNum) return;
+
+    const url = `${selectedNode.code_ptr.file}#L${lineNum}`;
+
+    // Copy to clipboard
+    navigator.clipboard.writeText(url).then(() => {
+      setCopiedLine(lineNum);
+      setTimeout(() => setCopiedLine(null), 2000);
     });
   };
 
   const getChangeTypeLabel = () => {
     switch (selectedNode.changeType) {
       case ChangeType.ADDED:
-        return { label: 'Added', color: 'bg-green-500' };
+        return { label: 'Added', color: 'bg-[#238636]' };
       case ChangeType.DELETED:
-        return { label: 'Deleted', color: 'bg-red-500' };
+        return { label: 'Deleted', color: 'bg-[#da3633]' };
       case ChangeType.MODIFIED:
-        return { label: 'Modified', color: 'bg-yellow-500' };
+        return { label: 'Modified', color: 'bg-[#9e6a03]' };
       default:
-        return { label: 'Unchanged', color: 'bg-gray-500' };
+        return { label: 'Unchanged', color: 'bg-[#6e7681]' };
     }
   };
 
   const changeInfo = getChangeTypeLabel();
 
+  const getLineBackground = (type: DiffLine['type']) => {
+    switch (type) {
+      case 'added':
+        return 'bg-[#238636]/10 hover:bg-[#238636]/20';
+      case 'removed':
+        return 'bg-[#da3633]/10 hover:bg-[#da3633]/20';
+      case 'context':
+        return 'hover:bg-[#161b22]';
+      case 'info':
+        return 'bg-[#1f6feb]/10 border-y border-[#1f6feb]/20';
+      default:
+        return '';
+    }
+  };
+
+  const getLinePrefix = (type: DiffLine['type']) => {
+    switch (type) {
+      case 'added':
+        return '+';
+      case 'removed':
+        return '-';
+      case 'context':
+        return ' ';
+      default:
+        return '';
+    }
+  };
+
   return (
-    <div className="h-full flex flex-col bg-white">
+    <div className="h-full flex flex-col bg-[#0d1117]">
       {/* Header */}
-      <div className="bg-gradient-to-r from-slate-700 to-slate-800 text-white px-6 py-4 border-b border-slate-600 shadow-md">
+      <div className="bg-[#161b22] text-white px-6 py-4 border-b border-[#30363d]">
         <div className="flex items-center justify-between">
           <div className="flex-1">
-            <h2 className="text-xl font-bold tracking-tight">{selectedNode.text}</h2>
+            <h2 className="text-lg font-semibold text-[#c9d1d9]">{selectedNode.text}</h2>
             {selectedNode.code_ptr && (
               <div className="flex items-center gap-2 mt-2">
-                <svg className="w-4 h-4 text-slate-300" fill="currentColor" viewBox="0 0 20 20">
+                <svg className="w-4 h-4 text-[#8b949e]" fill="currentColor" viewBox="0 0 20 20">
                   <path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" />
                 </svg>
-                <p className="text-sm text-slate-300 font-mono">
+                <p className="text-sm text-[#8b949e] font-mono">
                   {selectedNode.code_ptr.file}
-                  <span className="text-slate-400 ml-2">Line {selectedNode.code_ptr.line}</span>
+                  <span className="text-[#6e7681] ml-2">Line {selectedNode.code_ptr.line}</span>
                 </p>
               </div>
             )}
           </div>
-          <span className={`px-4 py-2 rounded-lg text-sm font-bold text-white shadow-lg ${changeInfo.color}`}>
-            {changeInfo.label}
-          </span>
-        </div>
-      </div>
-
-      {/* Diff Content */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* Before (Left) */}
-        <div className="flex-1 flex flex-col border-r-2 border-gray-200">
-          <div className="bg-gradient-to-r from-red-100 to-red-50 px-5 py-3 border-b-2 border-red-200 font-bold text-sm text-red-800 flex items-center gap-2 shadow-sm">
-            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
-            </svg>
-            Before Changes
-          </div>
-          <div className="flex-1 overflow-auto bg-gray-50">
-            <div className="flex">
-              <div className="bg-gray-200 sticky left-0 border-r border-gray-300">
-                {renderLineNumbers(beforeContent)}
-              </div>
-              <div className="flex-1">
-                {renderContent(beforeContent, 'before')}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* After (Right) */}
-        <div className="flex-1 flex flex-col">
-          <div className="bg-gradient-to-r from-green-100 to-green-50 px-5 py-3 border-b-2 border-green-200 font-bold text-sm text-green-800 flex items-center gap-2 shadow-sm">
-            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-            </svg>
-            After Changes
-          </div>
-          <div className="flex-1 overflow-auto bg-gray-50">
-            <div className="flex">
-              <div className="bg-gray-200 sticky left-0 border-r border-gray-300">
-                {renderLineNumbers(afterContent)}
-              </div>
-              <div className="flex-1">
-                {renderContent(afterContent, 'after')}
-              </div>
-            </div>
+          <div className="flex items-center gap-3">
+            <span className={`px-3 py-1.5 rounded-md text-xs font-semibold text-white ${changeInfo.color}`}>
+              {changeInfo.label}
+            </span>
           </div>
         </div>
       </div>
+
+      {/* Unified Diff Content */}
+      <div className="flex-1 overflow-auto bg-[#0d1117]">
+        <div className="font-mono text-sm">
+          {unifiedDiff.map((line, index) => (
+            <div
+              key={index}
+              className={`flex transition-colors ${getLineBackground(line.type)}`}
+            >
+              {/* Old Line Number */}
+              <div className="w-12 text-right pr-2 text-[#6e7681] select-none bg-[#0d1117] border-r border-[#21262d] flex-shrink-0">
+                {line.type !== 'info' && line.type !== 'added' && line.oldLineNum ? (
+                  <button
+                    onClick={() => handleLineClick(line)}
+                    className="hover:text-[#58a6ff] hover:underline w-full text-right"
+                    title="Click to copy line reference"
+                  >
+                    {line.oldLineNum}
+                  </button>
+                ) : (
+                  <span className="opacity-30">·</span>
+                )}
+              </div>
+
+              {/* New Line Number */}
+              <div className="w-12 text-right pr-2 text-[#6e7681] select-none bg-[#0d1117] border-r border-[#21262d] flex-shrink-0">
+                {line.type !== 'info' && line.type !== 'removed' && line.newLineNum ? (
+                  <button
+                    onClick={() => handleLineClick(line)}
+                    className="hover:text-[#58a6ff] hover:underline w-full text-right"
+                    title="Click to copy line reference"
+                  >
+                    {line.newLineNum}
+                  </button>
+                ) : (
+                  <span className="opacity-30">·</span>
+                )}
+              </div>
+
+              {/* Prefix */}
+              <div className={`w-6 text-center flex-shrink-0 ${
+                line.type === 'added' ? 'text-[#3fb950] font-bold' :
+                line.type === 'removed' ? 'text-[#f85149] font-bold' :
+                'text-[#6e7681]'
+              }`}>
+                {getLinePrefix(line.type)}
+              </div>
+
+              {/* Content */}
+              <div className={`flex-1 px-2 py-0.5 whitespace-pre ${
+                line.type === 'info' ? 'font-semibold text-[#58a6ff]' : 'text-[#c9d1d9]'
+              }`}>
+                {line.content || ' '}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Toast for copied line */}
+      {copiedLine && (
+        <div className="absolute bottom-4 right-4 bg-[#238636] text-white px-4 py-2 rounded-md shadow-lg flex items-center gap-2 border border-[#2ea043]">
+          <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z" />
+            <path fillRule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3zm-3 4a1 1 0 100 2h.01a1 1 0 100-2H7zm3 0a1 1 0 100 2h3a1 1 0 100-2h-3z" clipRule="evenodd" />
+          </svg>
+          <span className="text-sm font-medium">Line reference copied!</span>
+        </div>
+      )}
     </div>
   );
 };
