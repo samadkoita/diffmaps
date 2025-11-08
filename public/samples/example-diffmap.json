@@ -1,0 +1,169 @@
+{
+  "sections": [
+    {
+      "summary": "Authentication system refactored to use JWT tokens instead of session-based auth. This improves scalability and allows for stateless authentication across microservices. See login.ts:15 and login.ts:45 for implementation details.",
+      "codemap": {
+        "text": "Authentication Module",
+        "changeType": "modified",
+        "children": [
+          {
+            "text": "login.ts",
+            "code_ptr": {
+              "file": "src/auth/login.ts",
+              "line": 1
+            },
+            "changeType": "modified",
+            "children": [
+              {
+                "text": "authenticateUser()",
+                "code_ptr": {
+                  "file": "src/auth/login.ts",
+                  "line": 15
+                },
+                "changeType": "modified"
+              },
+              {
+                "text": "generateJWT()",
+                "code_ptr": {
+                  "file": "src/auth/login.ts",
+                  "line": 45
+                },
+                "changeType": "added"
+              }
+            ]
+          },
+          {
+            "text": "session.ts",
+            "code_ptr": {
+              "file": "src/auth/session.ts",
+              "line": 1
+            },
+            "changeType": "deleted"
+          }
+        ]
+      }
+    },
+    {
+      "summary": "Added new user profile management features including avatar upload, bio editing, and privacy settings. This addresses user feedback from Q4 2024 survey requesting more profile customization options.",
+      "codemap": {
+        "text": "User Profile Features",
+        "changeType": "added",
+        "children": [
+          {
+            "text": "profile.tsx",
+            "code_ptr": {
+              "file": "src/components/profile.tsx",
+              "line": 1
+            },
+            "changeType": "added",
+            "children": [
+              {
+                "text": "AvatarUpload",
+                "code_ptr": {
+                  "file": "src/components/profile.tsx",
+                  "line": 25
+                },
+                "changeType": "added"
+              },
+              {
+                "text": "BioEditor",
+                "code_ptr": {
+                  "file": "src/components/profile.tsx",
+                  "line": 67
+                },
+                "changeType": "added"
+              },
+              {
+                "text": "PrivacySettings",
+                "code_ptr": {
+                  "file": "src/components/profile.tsx",
+                  "line": 120
+                },
+                "changeType": "added"
+              }
+            ]
+          },
+          {
+            "text": "profileApi.ts",
+            "code_ptr": {
+              "file": "src/api/profileApi.ts",
+              "line": 1
+            },
+            "changeType": "added",
+            "children": [
+              {
+                "text": "updateProfilePhoto()",
+                "code_ptr": {
+                  "file": "src/api/profileApi.ts",
+                  "line": 10
+                },
+                "changeType": "added"
+              },
+              {
+                "text": "updateBio()",
+                "code_ptr": {
+                  "file": "src/api/profileApi.ts",
+                  "line": 35
+                },
+                "changeType": "added"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "summary": "Database migration to support new privacy settings table and user preferences. Includes indexes for improved query performance on user lookups.",
+      "codemap": {
+        "text": "Database Schema Updates",
+        "changeType": "modified",
+        "children": [
+          {
+            "text": "migrations/",
+            "children": [
+              {
+                "text": "003_add_privacy_settings.sql",
+                "code_ptr": {
+                  "file": "db/migrations/003_add_privacy_settings.sql",
+                  "line": 1
+                },
+                "changeType": "added"
+              },
+              {
+                "text": "004_add_indexes.sql",
+                "code_ptr": {
+                  "file": "db/migrations/004_add_indexes.sql",
+                  "line": 1
+                },
+                "changeType": "added"
+              }
+            ]
+          },
+          {
+            "text": "models/",
+            "children": [
+              {
+                "text": "User.ts",
+                "code_ptr": {
+                  "file": "src/models/User.ts",
+                  "line": 1
+                },
+                "changeType": "modified",
+                "children": [
+                  {
+                    "text": "privacySettings field",
+                    "code_ptr": {
+                      "file": "src/models/User.ts",
+                      "line": 25
+                    },
+                    "changeType": "added"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
