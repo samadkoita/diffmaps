@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Section } from '../types/diffmap';
+import { Section, ChangeType } from '../types/diffmap';
 import { NodeItem } from './NodeItem';
 
 interface SectionSummaryProps {
@@ -7,13 +7,15 @@ interface SectionSummaryProps {
   index: number;
   onNodeClick: (node: any) => void;
   searchQuery?: string;
+  filterType?: ChangeType;
 }
 
 export const SectionSummary: React.FC<SectionSummaryProps> = ({
   section,
   index,
   onNodeClick,
-  searchQuery
+  searchQuery,
+  filterType
 }) => {
   const [isExpanded, setIsExpanded] = useState(true);
 
@@ -65,6 +67,7 @@ export const SectionSummary: React.FC<SectionSummaryProps> = ({
               level={0}
               onNodeClick={onNodeClick}
               searchQuery={searchQuery}
+              filterType={filterType}
             />
           </div>
         </div>

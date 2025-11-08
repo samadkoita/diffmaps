@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Node } from '../types/diffmap';
+import { Node, ChangeType } from '../types/diffmap';
 import { getChangeTypeColor, getChangeTypeIcon } from '../utils/diffParser';
 
 interface NodeItemProps {
@@ -7,16 +7,33 @@ interface NodeItemProps {
   level: number;
   onNodeClick: (node: Node) => void;
   searchQuery?: string;
+  filterType?: ChangeType;
 }
 
 export const NodeItem: React.FC<NodeItemProps> = ({
   node,
   level,
   onNodeClick,
-  searchQuery
+  searchQuery,
+  filterType
 }) => {
   const [isExpanded, setIsExpanded] = useState(true);
   const hasChildren = node.children && node.children.length > 0;
+
+  // Helper function to check if node or any of its children match the filter
+  const nodeMatchesFilter = (n: Node): boolean => {
+    if (!filterType) return true;
+    if (n.changeType === filterType) return true;
+    if (n.children) {
+      return n.children.some(child => nodeMatchesFilter(child));
+    }
+    return false;
+  };
+
+  // Don't render if this node and none of its children match the filter
+  if (filterType && !nodeMatchesFilter(node)) {
+    return null;
+  }
 
   const handleToggle = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -89,6 +106,7 @@ export const NodeItem: React.FC<NodeItemProps> = ({
               level={level + 1}
               onNodeClick={onNodeClick}
               searchQuery={searchQuery}
+              filterType={filterType}
             />
           ))}
         </div>

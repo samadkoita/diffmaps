@@ -57,6 +57,7 @@ export const DiffMapTree: React.FC<DiffMapTreeProps> = ({
                 index={index}
                 onNodeClick={onNodeClick}
                 searchQuery={searchQuery}
+                filterType={filterType}
               />
             ))}
           </div>
