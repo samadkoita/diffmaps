@@ -20,6 +20,24 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({
   afterContent
 }) => {
   const [copiedLine, setCopiedLine] = useState<number | null>(null);
+  const [showCopySuccess, setShowCopySuccess] = useState(false);
+
+  // Handle copy file path
+  const handleCopyPath = () => {
+    if (selectedNode?.code_ptr) {
+      navigator.clipboard.writeText(selectedNode.code_ptr.file).then(() => {
+        setShowCopySuccess(true);
+        setTimeout(() => setShowCopySuccess(false), 2000);
+      });
+    }
+  };
+
+  // Handle open in editor (placeholder)
+  const handleOpenInEditor = () => {
+    if (selectedNode?.code_ptr) {
+      alert(`Opening ${selectedNode.code_ptr.file}:${selectedNode.code_ptr.line} in editor...\n\n(This would integrate with your IDE in a real implementation)`);
+    }
+  };
 
   if (!selectedNode) {
     return (
@@ -229,12 +247,20 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({
             )}
           </div>
           <div className="flex items-center gap-2">
-            <button className="p-2 text-[#8b949e] hover:text-[#c9d1d9] hover:bg-[#21262d] rounded-lg transition-all" title="Copy file path">
+            <button 
+              onClick={handleCopyPath}
+              className="p-2 text-[#8b949e] hover:text-[#c9d1d9] hover:bg-[#21262d] rounded-lg transition-all" 
+              title="Copy file path"
+            >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
               </svg>
             </button>
-            <button className="p-2 text-[#8b949e] hover:text-[#c9d1d9] hover:bg-[#21262d] rounded-lg transition-all" title="Open in editor">
+            <button 
+              onClick={handleOpenInEditor}
+              className="p-2 text-[#8b949e] hover:text-[#c9d1d9] hover:bg-[#21262d] rounded-lg transition-all" 
+              title="Open in editor"
+            >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
               </svg>
@@ -313,6 +339,22 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({
           <div>
             <p className="text-sm font-bold">Copied!</p>
             <p className="text-xs opacity-90">Line reference saved to clipboard</p>
+          </div>
+        </div>
+      )}
+
+      {/* Toast for copied file path */}
+      {showCopySuccess && (
+        <div className="absolute bottom-20 right-6 bg-gradient-to-r from-[#238636] to-[#2ea043] text-white px-5 py-3 rounded-xl shadow-2xl flex items-center gap-3 border border-[#3fb950] animate-slideIn">
+          <div className="p-1.5 bg-white/20 rounded-lg">
+            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z" />
+              <path fillRule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3zm-3 4a1 1 0 100 2h.01a1 1 0 100-2H7zm3 0a1 1 0 100 2h3a1 1 0 100-2h-3z" clipRule="evenodd" />
+            </svg>
+          </div>
+          <div>
+            <p className="text-sm font-bold">File Path Copied!</p>
+            <p className="text-xs opacity-90">Path saved to clipboard</p>
           </div>
         </div>
       )}

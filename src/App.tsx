@@ -203,6 +203,42 @@ function App() {
     setAfterContent(after);
   };
 
+  // Handle file upload
+  const handleUpload = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.onchange = (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          try {
+            const json = JSON.parse(event.target?.result as string);
+            setDiffMap(json);
+            alert('DiffMap loaded successfully!');
+          } catch (error) {
+            alert('Error parsing JSON file. Please check the format.');
+          }
+        };
+        reader.readAsText(file);
+      }
+    };
+    input.click();
+  };
+
+  // Handle export
+  const handleExport = () => {
+    const dataStr = JSON.stringify(diffMap, null, 2);
+    const dataBlob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(dataBlob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `diffmap-${Date.now()}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   // Calculate stats
   const stats = React.useMemo(() => {
     let added = 0, modified = 0, deleted = 0, files = 0;
@@ -266,24 +302,39 @@ function App() {
 
           {/* Action Buttons */}
           <div className="flex items-center gap-2">
-            <button className="p-2 text-[#8b949e] hover:text-[#c9d1d9] hover:bg-[#21262d] rounded-lg transition-all" title="Upload DiffMap">
+            <button 
+              onClick={handleUpload}
+              className="p-2 text-[#8b949e] hover:text-[#c9d1d9] hover:bg-[#21262d] rounded-lg transition-all" 
+              title="Upload DiffMap JSON"
+            >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
               </svg>
             </button>
-            <button className="p-2 text-[#8b949e] hover:text-[#c9d1d9] hover:bg-[#21262d] rounded-lg transition-all" title="Export">
+            <button 
+              onClick={handleExport}
+              className="p-2 text-[#8b949e] hover:text-[#c9d1d9] hover:bg-[#21262d] rounded-lg transition-all" 
+              title="Export DiffMap as JSON"
+            >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
               </svg>
             </button>
-            <button className="p-2 text-[#8b949e] hover:text-[#c9d1d9] hover:bg-[#21262d] rounded-lg transition-all" title="Settings">
+            <button 
+              onClick={() => alert('Settings feature coming soon!')}
+              className="p-2 text-[#8b949e] hover:text-[#c9d1d9] hover:bg-[#21262d] rounded-lg transition-all" 
+              title="Settings"
+            >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
               </svg>
             </button>
             <div className="w-px h-6 bg-[#30363d] mx-1"></div>
-            <button className="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-[#1f6feb] to-[#1158c7] hover:from-[#1158c7] hover:to-[#0d419d] text-white text-sm font-medium rounded-lg transition-all shadow-md hover:shadow-lg">
+            <button 
+              onClick={() => alert('Quick Actions menu coming soon!')}
+              className="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-[#1f6feb] to-[#1158c7] hover:from-[#1158c7] hover:to-[#0d419d] text-white text-sm font-medium rounded-lg transition-all shadow-md hover:shadow-lg"
+            >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
               </svg>
