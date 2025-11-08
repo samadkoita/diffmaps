@@ -24,6 +24,8 @@ export const NodeItem: React.FC<NodeItemProps> = ({
   };
 
   const handleClick = () => {
+    // Allow clicking on nodes with code_ptr to view diffs
+    // Nodes without code_ptr are informational only
     if (node.code_ptr) {
       onNodeClick(node);
     }
@@ -44,10 +46,11 @@ export const NodeItem: React.FC<NodeItemProps> = ({
     <div className="select-none">
       <div
         className={`
-          flex items-center py-1 px-2 hover:bg-gray-100 rounded cursor-pointer
+          flex items-center py-2 px-3 rounded transition-all duration-150
+          ${node.code_ptr ? 'hover:bg-gray-100 cursor-pointer hover:shadow-sm' : 'cursor-default'}
           ${getChangeTypeColor(node.changeType)}
         `}
-        style={{ paddingLeft: `${level * 16 + 8}px` }}
+        style={{ paddingLeft: `${level * 16 + 12}px` }}
         onClick={handleClick}
       >
         {hasChildren && (
@@ -60,16 +63,16 @@ export const NodeItem: React.FC<NodeItemProps> = ({
         )}
         {!hasChildren && <span className="w-4 mr-1"></span>}
 
-        <span className="mr-2 font-bold text-xs">
+        <span className="mr-2 font-bold text-sm">
           {getChangeTypeIcon(node.changeType)}
         </span>
 
-        <span className="text-sm font-mono">
+        <span className={`text-sm flex-1 ${node.code_ptr ? 'font-mono font-medium' : 'font-normal text-gray-700'}`}>
           {highlightText(node.text)}
         </span>
 
         {node.code_ptr && (
-          <span className="ml-auto text-xs text-gray-500">
+          <span className="ml-auto text-xs text-gray-500 font-mono bg-gray-100 px-2 py-0.5 rounded">
             :{node.code_ptr.line}
           </span>
         )}
