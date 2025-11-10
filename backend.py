@@ -4,7 +4,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from agent import run_with_events
-from github_utils import process_github_pr, GitHubPRError
+from github_utils import process_github_pr, process_github_commit, GitHubPRError
 
 app = FastAPI(title="Diffmap Generator API")
 
@@ -19,7 +19,8 @@ class DiffmapRequest(BaseModel):
 class GitHubPRRequest(BaseModel):
     owner: str
     repo: str
-    prNumber: str
+    prNumber: str = None
+    commitSha: str = None
 
 
 async def event_stream(repo_path: str, base_commit: str, target_commit: str, workspace_name: str):
@@ -61,20 +62,32 @@ async def process_github_pr_endpoint(request: GitHubPRRequest):
             repos_dir = Path(__file__).parent / "repos"
             repos_dir.mkdir(exist_ok=True)
 
-            # Process the GitHub PR
+            # Process the GitHub PR or Commit
             yield f"data: {json.dumps({'type': 'progress', 'message': 'Checking repository access...'})}\n\n"
 
             # Run in thread pool to avoid blocking
             import asyncio
             loop = asyncio.get_event_loop()
-            pr_info = await loop.run_in_executor(
-                None,
-                process_github_pr,
-                request.owner,
-                request.repo,
-                request.prNumber,
-                repos_dir
-            )
+
+            # Determine if we're processing a PR or a direct commit
+            if request.commitSha:
+                pr_info = await loop.run_in_executor(
+                    None,
+                    process_github_commit,
+                    request.owner,
+                    request.repo,
+                    request.commitSha,
+                    repos_dir
+                )
+            else:
+                pr_info = await loop.run_in_executor(
+                    None,
+                    process_github_pr,
+                    request.owner,
+                    request.repo,
+                    request.prNumber,
+                    repos_dir
+                )
 
             repo_cloned_msg = f'Repository cloned: {request.owner}/{request.repo}'
             yield f"data: {json.dumps({'type': 'progress', 'message': repo_cloned_msg})}\n\n"

@@ -204,6 +204,78 @@ def get_workspace_name(owner: str, repo: str, pr_number: str) -> str:
     return f"{owner}_{repo}_pr{pr_number}"
 
 
+def process_github_commit(owner: str, repo: str, commit_sha: str, repos_dir: Path) -> Dict:
+    """
+    Complete workflow to process a single GitHub commit.
+
+    Args:
+        owner: GitHub repository owner
+        repo: Repository name
+        commit_sha: Commit SHA to analyze
+        repos_dir: Directory where repositories are stored
+
+    Returns:
+        Dict containing processing information
+
+    Raises:
+        GitHubPRError: If any step fails
+    """
+    # Clone repository
+    repo_path = clone_repository(owner, repo, repos_dir)
+
+    # Fetch the commit to ensure we have it
+    try:
+        subprocess.run(
+            ["git", "fetch", "origin", commit_sha],
+            cwd=repo_path,
+            check=True,
+            capture_output=True,
+            text=True
+        )
+    except subprocess.CalledProcessError:
+        # Commit might already be available
+        pass
+
+    # Get parent commit for diff (use first parent for merge commits)
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", f"{commit_sha}^"],
+            cwd=repo_path,
+            check=True,
+            capture_output=True,
+            text=True
+        )
+        parent_sha = result.stdout.strip()
+    except subprocess.CalledProcessError as e:
+        raise GitHubPRError(f"Failed to get parent commit: {e.stderr}")
+
+    # Get commit message
+    try:
+        result = subprocess.run(
+            ["git", "log", "-1", "--pretty=%s", commit_sha],
+            cwd=repo_path,
+            check=True,
+            capture_output=True,
+            text=True
+        )
+        commit_message = result.stdout.strip()
+    except subprocess.CalledProcessError:
+        commit_message = "Commit analysis"
+
+    # Generate workspace name
+    workspace_name = f"{owner}_{repo}_commit_{commit_sha[:8]}"
+
+    return {
+        "repo_path": str(repo_path),
+        "base_commit": parent_sha,
+        "target_commit": commit_sha,
+        "workspace_name": workspace_name,
+        "pr_title": commit_message,
+        "pr_url": f"https://github.com/{owner}/{repo}/commit/{commit_sha}",
+        "pr_state": "commit",
+    }
+
+
 def process_github_pr(owner: str, repo: str, pr_number: str, repos_dir: Path) -> Dict:
     """
     Complete workflow to process a GitHub PR.

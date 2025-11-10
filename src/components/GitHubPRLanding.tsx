@@ -4,7 +4,8 @@ import { useNavigate } from 'react-router-dom';
 interface PRInfo {
   owner: string;
   repo: string;
-  prNumber: string;
+  prNumber?: string;
+  commitSha?: string;
 }
 
 const GitHubPRLanding: React.FC = () => {
@@ -17,9 +18,23 @@ const GitHubPRLanding: React.FC = () => {
 
   const parsePRUrl = (url: string): PRInfo | null => {
     // Supports formats:
-    // https://github.com/owner/repo/pull/123
-    // github.com/owner/repo/pull/123
-    const match = url.match(/github\.com\/([^\/]+)\/([^\/]+)\/pull\/(\d+)/);
+    // 1. PR: https://github.com/owner/repo/pull/123
+    // 2. PR Commit: https://github.com/owner/repo/pull/123/commits/abc123...
+    // 3. Direct commit: https://github.com/owner/repo/commit/abc123...
+
+    // Try PR with commit first
+    let match = url.match(/github\.com\/([^\/]+)\/([^\/]+)\/pull\/(\d+)\/commits\/([a-f0-9]+)/);
+    if (match) {
+      return {
+        owner: match[1],
+        repo: match[2],
+        prNumber: match[3],
+        commitSha: match[4],
+      };
+    }
+
+    // Try regular PR
+    match = url.match(/github\.com\/([^\/]+)\/([^\/]+)\/pull\/(\d+)/);
     if (match) {
       return {
         owner: match[1],
@@ -27,6 +42,17 @@ const GitHubPRLanding: React.FC = () => {
         prNumber: match[3],
       };
     }
+
+    // Try direct commit
+    match = url.match(/github\.com\/([^\/]+)\/([^\/]+)\/commit\/([a-f0-9]+)/);
+    if (match) {
+      return {
+        owner: match[1],
+        repo: match[2],
+        commitSha: match[3],
+      };
+    }
+
     return null;
   };
 
@@ -38,7 +64,7 @@ const GitHubPRLanding: React.FC = () => {
 
     const prInfo = parsePRUrl(prUrl);
     if (!prInfo) {
-      setError('Invalid GitHub PR URL. Please use format: https://github.com/owner/repo/pull/123');
+      setError('Invalid GitHub URL. Supported formats: PR (pull/123), PR commit (pull/123/commits/abc...), or direct commit (commit/abc...)');
       return;
     }
 
@@ -106,13 +132,15 @@ const GitHubPRLanding: React.FC = () => {
       {/* Header */}
       <header className="border-b border-[#30363d] bg-[#161b22]">
         <div className="container mx-auto px-6 py-4">
-          <div className="flex items-center gap-3">
-            <svg className="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M9 3L5 6.99h3V14h2V6.99h3L9 3zm7 14.01V10h-2v7.01h-3L15 21l4-3.99h-3z"/>
-            </svg>
-            <div>
-              <h1 className="text-xl font-semibold text-white">DiffMaps</h1>
-              <p className="text-xs text-[#8b949e]">AI-Powered Code Change Analysis</p>
+          <div className="flex items-center justify-end">
+            <div className="flex items-center gap-3">
+              <svg className="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M9 3L5 6.99h3V14h2V6.99h3L9 3zm7 14.01V10h-2v7.01h-3L15 21l4-3.99h-3z"/>
+              </svg>
+              <div>
+                <h1 className="text-xl font-semibold text-white">DiffMaps</h1>
+                <p className="text-xs text-[#8b949e]">AI-Powered Code Change Analysis</p>
+              </div>
             </div>
           </div>
         </div>
@@ -134,14 +162,14 @@ const GitHubPRLanding: React.FC = () => {
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
               <label htmlFor="prUrl" className="block text-sm font-medium text-[#c9d1d9] mb-3">
-                GitHub Pull Request URL
+                GitHub URL (PR, PR Commit, or Commit)
               </label>
               <input
                 type="text"
                 id="prUrl"
                 value={prUrl}
                 onChange={(e) => setPrUrl(e.target.value)}
-                placeholder="https://github.com/owner/repo/pull/123"
+                placeholder="https://github.com/owner/repo/pull/123 or .../commit/abc123"
                 className="w-full px-4 py-3 bg-[#0d1117] border border-[#30363d] rounded-md text-[#c9d1d9] placeholder-[#6e7681] focus:outline-none focus:ring-2 focus:ring-[#1f6feb] focus:border-transparent font-mono text-sm"
                 disabled={loading}
                 required
@@ -225,45 +253,6 @@ const GitHubPRLanding: React.FC = () => {
               </div>
             </div>
           )}
-        </div>
-
-        {/* Feature Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-[#161b22] border border-[#30363d] rounded-lg p-5 hover:border-[#58a6ff] transition-colors">
-            <div className="w-10 h-10 bg-[#58a6ff]/10 rounded-lg flex items-center justify-center mb-4">
-              <svg className="w-5 h-5 text-[#58a6ff]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-              </svg>
-            </div>
-            <h3 className="text-base font-semibold text-white mb-2">AI-Powered Analysis</h3>
-            <p className="text-sm text-[#8b949e] leading-relaxed">
-              Leverages Claude to understand code changes and generate comprehensive trace maps
-            </p>
-          </div>
-
-          <div className="bg-[#161b22] border border-[#30363d] rounded-lg p-5 hover:border-[#58a6ff] transition-colors">
-            <div className="w-10 h-10 bg-[#58a6ff]/10 rounded-lg flex items-center justify-center mb-4">
-              <svg className="w-5 h-5 text-[#58a6ff]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-              </svg>
-            </div>
-            <h3 className="text-base font-semibold text-white mb-2">Interactive Traces</h3>
-            <p className="text-sm text-[#8b949e] leading-relaxed">
-              Navigate through code flows with visual diagrams and location-based traces
-            </p>
-          </div>
-
-          <div className="bg-[#161b22] border border-[#30363d] rounded-lg p-5 hover:border-[#58a6ff] transition-colors">
-            <div className="w-10 h-10 bg-[#58a6ff]/10 rounded-lg flex items-center justify-center mb-4">
-              <svg className="w-5 h-5 text-[#58a6ff]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z" />
-              </svg>
-            </div>
-            <h3 className="text-base font-semibold text-white mb-2">Unified Diff View</h3>
-            <p className="text-sm text-[#8b949e] leading-relaxed">
-              Side-by-side comparison with syntax highlighting and inline metadata
-            </p>
-          </div>
         </div>
       </main>
 
