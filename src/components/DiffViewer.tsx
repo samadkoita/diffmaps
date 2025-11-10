@@ -1,4 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useMemo } from 'react';
+import { getLanguageFromFileName, highlightCode } from '../utils/syntax';
+import 'prismjs/themes/prism-tomorrow.css';
 
 export interface DiffLineInfo {
   type: 'added' | 'removed' | 'context' | 'info';
@@ -20,6 +22,15 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({
 }) => {
   const lineRefs = useRef<Map<number, HTMLDivElement>>(new Map());
 
+  // Detect language from file path
+  const language = useMemo(() => {
+    if (selectedPath) {
+      const fileName = selectedPath.split('/').pop() || '';
+      return getLanguageFromFileName(fileName);
+    }
+    return 'javascript';
+  }, [selectedPath]);
+
   // Scroll to selected line when it changes
   useEffect(() => {
     if (selectedLine !== null) {
@@ -35,9 +46,9 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({
 
   if (!selectedPath) {
     return (
-      <div className="h-full flex items-center justify-center bg-[#161b22]">
+      <div className="h-full flex items-center justify-center bg-[#1c2128]">
         <div className="text-center text-[#8b949e] max-w-md">
-          <div className="bg-[#161b22] p-8 rounded-lg border border-[#30363d]">
+          <div className="bg-[#1c2128] p-8 rounded-lg border border-[#30363d]">
             <div className="bg-[#1f6feb]/10 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 border border-[#1f6feb]/20">
               <svg
                 className="w-10 h-10 text-[#58a6ff]"
@@ -75,7 +86,7 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({
       case 'removed':
         return 'bg-[#da3633]/10 hover:bg-[#da3633]/20';
       case 'context':
-        return 'hover:bg-[#161b22]';
+        return 'hover:bg-[#1c2128]';
       case 'info':
         return 'bg-[#1f6feb]/10 border-y border-[#1f6feb]/20';
       default:
@@ -97,9 +108,9 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({
   };
 
   return (
-    <div className="h-full flex flex-col bg-[#161b22]">
+    <div className="h-full flex flex-col bg-[#1c2128]">
       {/* Header */}
-      <div className="bg-[#161b22] text-white px-6 py-4 border-b border-[#30363d]">
+      <div className="bg-[#1c2128] text-white px-6 py-4 border-b border-[#30363d]">
         <div className="flex items-center justify-between">
           <div className="flex-1">
             <h2 className="text-lg font-semibold text-[#c9d1d9]">{selectedPath.split('/').pop()}</h2>
@@ -117,7 +128,7 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({
       </div>
 
       {/* Unified Diff Content */}
-      <div className="flex-1 overflow-auto bg-[#161b22]">
+      <div className="flex-1 overflow-auto bg-[#1c2128]">
         <div className="font-mono text-sm">
           {diffLines.map((line, index) => {
             // Determine which line number to use for highlighting (prefer newLineNum for added/context, oldLineNum for removed)
@@ -135,7 +146,7 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({
                 className={`flex transition-colors ${getLineBackground(line, lineNumForHighlight)}`}
               >
                 {/* Old Line Number */}
-                <div className="w-12 text-right pr-2 text-[#6e7681] select-none bg-[#161b22] border-r border-[#21262d] flex-shrink-0">
+                <div className="w-12 text-right pr-2 text-[#6e7681] select-none bg-[#1c2128] border-r border-[#21262d] flex-shrink-0">
                   {line.type !== 'info' && line.type !== 'added' && line.oldLineNum ? (
                     <span className="w-full text-right inline-block">
                       {line.oldLineNum}
@@ -146,7 +157,7 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({
                 </div>
 
                 {/* New Line Number */}
-                <div className="w-12 text-right pr-2 text-[#6e7681] select-none bg-[#161b22] border-r border-[#21262d] flex-shrink-0">
+                <div className="w-12 text-right pr-2 text-[#6e7681] select-none bg-[#1c2128] border-r border-[#21262d] flex-shrink-0">
                   {line.type !== 'info' && line.type !== 'removed' && line.newLineNum ? (
                     <span className="w-full text-right inline-block">
                       {line.newLineNum}
@@ -167,9 +178,18 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({
 
                 {/* Content */}
                 <div className={`flex-1 px-2 py-0.5 whitespace-pre ${
-                  line.type === 'info' ? 'font-semibold text-[#58a6ff]' : 'text-[#c9d1d9]'
+                  line.type === 'info' ? 'font-semibold text-[#58a6ff]' : ''
                 }`}>
-                  {line.content || ' '}
+                  {line.type === 'info' ? (
+                    line.content || ' '
+                  ) : (
+                    <span
+                      className="syntax-highlighted"
+                      dangerouslySetInnerHTML={{
+                        __html: highlightCode(line.content || ' ', language)
+                      }}
+                    />
+                  )}
                 </div>
               </div>
             );

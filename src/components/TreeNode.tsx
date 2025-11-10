@@ -62,24 +62,24 @@ export const TreeNode: React.FC<TreeNodeProps> = ({
       {location ? (
         // Location with subtle bounding box
         <div
-          className="border border-[#21262d] rounded-sm mx-2 my-0.5 px-2 py-1 hover:bg-[#1c2128] transition-colors cursor-pointer relative"
+          className="border border-[#30363d] rounded-sm mx-2 my-0.5 px-1.5 py-0.5 hover:bg-[#22272e] transition-colors cursor-pointer relative bg-[#21262d]"
           style={{ marginLeft: `${level * 20 + 8}px` }}
           onClick={handleClick}
         >
           {/* File reference in top right corner */}
-          <div className="absolute top-1 right-2 text-[10px] text-[#6e7681] font-mono truncate max-w-[100px]">
+          <div className="absolute top-1 right-2 text-[9px] text-[#6e7681] font-mono truncate max-w-[100px]">
             {location.path.split('/').pop()}
           </div>
 
           {/* Title and line number on same line */}
-          <div className="text-xs text-[#c9d1d9] mb-0.5 pr-16 truncate">
+          <div className="text-[11px] text-[#c9d1d9] pr-16 truncate leading-tight">
             <span className="mr-2">{highlightText(location.title)}</span>
             <span className="text-[#8b949e] font-mono">{location.lineNumber}</span>
           </div>
 
           {/* Line content below */}
           {location.lineContent && (
-            <div className="text-[11px] text-[#6e7681] font-mono truncate">
+            <div className="text-[10px] text-[#6e7681] font-mono truncate leading-tight mt-0.5">
               {location.lineContent}
             </div>
           )}
@@ -88,13 +88,13 @@ export const TreeNode: React.FC<TreeNodeProps> = ({
         // Regular node without location
         <div
           className={`
-            py-0.5 px-2 transition-all duration-150
-            ${isClickable ? 'hover:bg-[#1c2128] cursor-pointer' : 'cursor-default'}
+            py-px px-2 transition-all duration-150
+            ${isClickable ? 'hover:bg-[#22272e] cursor-pointer' : 'cursor-default'}
           `}
           style={{ paddingLeft: `${level * 20 + 12}px` }}
           onClick={handleClick}
         >
-          <span className={`text-xs text-[#c9d1d9] truncate block ${level === 0 ? 'font-semibold' : ''} ${isClickable ? 'border-b border-[#30363d] border-dotted inline-block' : ''}`}>
+          <span className={`text-[11px] text-[#c9d1d9] truncate block leading-tight ${level === 0 ? 'font-semibold' : ''} ${isClickable ? 'border-b border-[#30363d] border-dotted inline-block' : ''}`}>
             {highlightText(node.text)}
           </span>
         </div>

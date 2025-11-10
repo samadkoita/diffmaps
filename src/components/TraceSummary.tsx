@@ -17,25 +17,25 @@ export const TraceSummary: React.FC<TraceSummaryProps> = ({
   const [isExpanded, setIsExpanded] = useState(true);
 
   return (
-    <div className="mb-6">
+    <div className="mb-2">
       <div
-        className="px-3 py-2 cursor-pointer hover:bg-[#161b22] transition-colors"
+        className="px-3 py-1 cursor-pointer hover:bg-[#22272e] transition-colors"
         onClick={() => setIsExpanded(!isExpanded)}
       >
-        <h3 className="font-semibold text-[#c9d1d9] text-sm">
+        <h3 className="font-semibold text-[#c9d1d9] text-xs leading-tight">
           {trace.title}
         </h3>
       </div>
 
       {isExpanded && (
         <div>
-          <div className="px-3 py-2 bg-[#0d1117]">
-            <p className="text-sm text-[#8b949e] leading-relaxed mb-3">
+          <div className="px-3 py-1 bg-[#1c2128]">
+            <p className="text-[11px] text-[#8b949e] leading-snug mb-1">
               {trace.description}
             </p>
           </div>
 
-          <div className="bg-[#0d1117]">
+          <div className="bg-[#1c2128]">
             {trace.parsedTree.map((rootNode, idx) => (
               <TreeNode
                 key={idx}

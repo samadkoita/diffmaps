@@ -17,13 +17,13 @@ export const DiffMapTree: React.FC<DiffMapTreeProps> = ({
   onSearchChange
 }) => {
   return (
-    <div className="h-full flex flex-col bg-[#161b22]">
+    <div className="h-full flex flex-col bg-[#1c2128]">
       <SearchBar
         searchQuery={searchQuery}
         onSearchChange={onSearchChange}
       />
 
-      <div className="flex-1 overflow-y-auto px-2 py-3 bg-[#161b22]">
+      <div className="flex-1 overflow-y-auto px-2 py-3 bg-[#1c2128]">
         {traces.length === 0 ? (
           <div className="text-center text-[#8b949e] mt-12 bg-[#161b22] rounded-lg p-8 border border-dashed border-[#30363d]">
             <svg className="w-16 h-16 mx-auto text-[#484f58] mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
