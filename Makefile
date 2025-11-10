@@ -1,4 +1,4 @@
-.PHONY: init install-python install-node sync clean help
+.PHONY: init install-python install-node sync clean help backend dev dev-all
 
 # Default target
 help:
@@ -9,7 +9,9 @@ help:
 	@echo "  make sync          - Sync Python dependencies with uv"
 	@echo "  make clean         - Remove node_modules and Python cache"
 	@echo "  make run-agent     - Run the agent.py script"
-	@echo "  make dev           - Start the development server"
+	@echo "  make backend       - Start the backend API server (port 8000)"
+	@echo "  make dev           - Start the frontend development server (port 3000)"
+	@echo "  make dev-all       - Start both backend and frontend servers"
 
 # Initialize everything
 init: install-uv install-delta install-python install-node
@@ -45,9 +47,24 @@ run-agent:
 	@echo "Running agent.py..."
 	@PATH="$$HOME/.local/bin:$$PATH" uv run python3 agent.py
 
+# Start backend server
+backend:
+	@echo "Starting backend server on port 8000..."
+	@PATH="$$HOME/.local/bin:$$PATH" uv run python3 backend.py
+
 # Start development server
 dev:
-	@echo "Starting development server..."
+	@echo "Starting frontend development server on port 3000..."
+	npm run dev
+
+# Start both backend and frontend
+dev-all:
+	@echo "Starting both backend and frontend servers..."
+	@echo "Backend will run on http://localhost:8000"
+	@echo "Frontend will run on http://localhost:3000"
+	@echo ""
+	@trap 'kill 0' EXIT; \
+	PATH="$$HOME/.local/bin:$$PATH" uv run python3 backend.py & \
 	npm run dev
 
 # Clean up

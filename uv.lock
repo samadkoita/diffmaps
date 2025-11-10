@@ -1,5 +1,5 @@
 version = 1
-revision = 2
+revision = 3
 requires-python = ">=3.10"
 
 [[package]]
@@ -347,6 +347,7 @@ dependencies = [
     { name = "requests" },
     { name = "termcolor" },
     { name = "urllib3" },
+    { name = "uvicorn" },
 ]
 
 [package.metadata]
@@ -360,6 +361,7 @@ requires-dist = [
     { name = "requests", specifier = ">=2.32.5" },
     { name = "termcolor", specifier = ">=3.2.0" },
     { name = "urllib3", specifier = ">=2.5.0" },
+    { name = "uvicorn", specifier = ">=0.30.0" },
 ]
 
 [[package]]
