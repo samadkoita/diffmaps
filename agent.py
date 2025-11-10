@@ -413,12 +413,31 @@ async def run_with_events(
 
     yield {"type": "progress", "message": "Parsing codemap..."}
 
-    result = last_message.result.split("<codemap>")[1].split("</codemap>")[0]
+    # Better error handling for codemap extraction
     try:
+        if "<codemap>" not in last_message.result or "</codemap>" not in last_message.result:
+            error_msg = f"Agent response missing <codemap> tags. Response: {last_message.result[:500]}"
+            print(f"ERROR: {error_msg}")
+            raise ValueError(error_msg)
+
+        result = last_message.result.split("<codemap>")[1].split("</codemap>")[0].strip()
+
+        if not result:
+            error_msg = "Empty codemap result after extraction"
+            print(f"ERROR: {error_msg}")
+            raise ValueError(error_msg)
+
+        print(f"Extracted codemap (first 200 chars): {result[:200]}")
         codemap = json.loads(result)
-    except Exception:
+    except json.JSONDecodeError as e:
+        print(f"JSON decode error: {e}")
+        print(f"Attempting to fix with GPT-4...")
         result = OpenAI().responses.create(input=f"Convert the following codemap to valid JSON format: {result}. Response should be Valid JSON.", model='gpt-4.1')
         codemap = json.loads(result.output_text)
+    except Exception as e:
+        print(f"Fatal error parsing codemap: {e}")
+        print(f"Full agent response: {last_message.result}")
+        raise
 
     yield {"type": "progress", "message": "Preparing diffmap payload..."}
 

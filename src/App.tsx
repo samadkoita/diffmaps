@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
 import { DiffMapTree } from './components/DiffMapTree';
 import { DiffViewer } from './components/DiffViewer';
 import { MetadataDisplay } from './components/MetadataDisplay';
@@ -93,6 +94,7 @@ async function fetchDiffmapFromAPI(
 }
 
 function App() {
+  const { workspace } = useParams<{ workspace?: string }>();
   const [diffMap, setDiffMap] = useState<DiffMap>(emptyDiffMap);
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [selectedLine, setSelectedLine] = useState<number | null>(null);
@@ -112,7 +114,15 @@ function App() {
         const params = getUrlParams();
         let diffmapData: DiffMap;
 
-        if (params.mock) {
+        // If workspace is provided in URL path, load the generated file
+        if (workspace) {
+          // Load the most recent diffmap for this workspace
+          const response = await fetch(`/api/diffmap/${workspace}`);
+          if (!response.ok) {
+            throw new Error('Failed to load generated diffmap');
+          }
+          diffmapData = await response.json();
+        } else if (params.mock) {
           // Mock mode: Load static file
           const diffmapResponse = await fetch('/output/diffmap_nanochat_20251109_152015.json');
           if (!diffmapResponse.ok) {
@@ -154,7 +164,7 @@ function App() {
     };
 
     loadData();
-  }, []);
+  }, [workspace]);
 
   const handleNodeClick = (path: string, line: number) => {
     setSelectedPath(path);
