@@ -4,7 +4,11 @@
   "version": "0.1.0",
   "description": "Visualize code changes with interactive codemaps",
   "permissions": [
-    "sidePanel"
+    "sidePanel",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://github.com/*"
   ],
   "background": {
     "service_worker": "extension/background.js"
