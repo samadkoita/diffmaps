@@ -132,15 +132,13 @@ const GitHubPRLanding: React.FC = () => {
       {/* Header */}
       <header className="border-b border-[#30363d] bg-[#161b22]">
         <div className="container mx-auto px-6 py-4">
-          <div className="flex items-center justify-end">
-            <div className="flex items-center gap-3">
-              <svg className="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M9 3L5 6.99h3V14h2V6.99h3L9 3zm7 14.01V10h-2v7.01h-3L15 21l4-3.99h-3z"/>
-              </svg>
-              <div>
-                <h1 className="text-xl font-semibold text-white">DiffMaps</h1>
-                <p className="text-xs text-[#8b949e]">AI-Powered Code Change Analysis</p>
-              </div>
+          <div className="flex items-center gap-3">
+            <svg className="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M9 3L5 6.99h3V14h2V6.99h3L9 3zm7 14.01V10h-2v7.01h-3L15 21l4-3.99h-3z"/>
+            </svg>
+            <div>
+              <h1 className="text-xl font-semibold text-white">DiffMaps</h1>
+              <p className="text-xs text-[#8b949e]">AI-Powered Code Change Analysis</p>
             </div>
           </div>
         </div>
@@ -150,10 +148,10 @@ const GitHubPRLanding: React.FC = () => {
       <main className="flex-1 container mx-auto px-6 py-16 max-w-4xl">
         <div className="text-center mb-12">
           <h2 className="text-4xl font-bold text-white mb-4">
-            Analyze Pull Requests
+            Understand Code Diffs
           </h2>
           <p className="text-lg text-[#8b949e] max-w-2xl mx-auto">
-            Understand code changes with AI-generated trace maps, visualizations, and comprehensive diff analysis
+            Understand code changes with AI-generated diff maps, visualizations, and comprehensive diff analysis
           </p>
         </div>
 
