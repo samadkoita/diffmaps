@@ -167,23 +167,7 @@ function App() {
     loadData();
   }, [workspace]);
 
-  const handleNodeClick = (path: string, line: number) => {
-    setSelectedPath(path);
-    setSelectedLine(line);
-
-    console.log('Clicked path:', path, 'line:', line);
-    console.log('Available paths in fileDiffs:', Array.from(fileDiffs.keys()));
-
-    // Parse path if it's in URI format (workspace://a/file or workspace://b/file)
-    let cleanPath = path;
-    if (path.includes('://')) {
-      const match = path.match(/^[^:]+:\/\/[ab]\/(.+?)(?::\d+(?:-\d+)?)?$/);
-      if (match) {
-        cleanPath = match[1];
-        console.log('Parsed URI path:', path, '→', cleanPath);
-      }
-    }
-
+  const loadFileDiff = (cleanPath: string) => {
     // Look up the file in the parsed diffs
     let fileDiff = fileDiffs.get(cleanPath);
 
@@ -202,12 +186,38 @@ function App() {
       setDiffLines(extractedLines);
     } else {
       // No diff found for this file
-      console.warn('No diff found for path:', path, '(cleaned to:', cleanPath, ')');
+      console.warn('No diff found for path:', cleanPath);
       setDiffLines([{
         type: 'info',
         content: `Diff not available for this file. Path searched: ${cleanPath}`
       }]);
     }
+  };
+
+  const handleNodeClick = (path: string, line: number) => {
+    setSelectedPath(path);
+    setSelectedLine(line);
+
+    console.log('Clicked path:', path, 'line:', line);
+    console.log('Available paths in fileDiffs:', Array.from(fileDiffs.keys()));
+
+    // Parse path if it's in URI format (workspace://a/file or workspace://b/file)
+    let cleanPath = path;
+    if (path.includes('://')) {
+      const match = path.match(/^[^:]+:\/\/[ab]\/(.+?)(?::\d+(?:-\d+)?)?$/);
+      if (match) {
+        cleanPath = match[1];
+        console.log('Parsed URI path:', path, '→', cleanPath);
+      }
+    }
+
+    loadFileDiff(cleanPath);
+  };
+
+  const handleFileSelect = (filePath: string) => {
+    setSelectedPath(filePath);
+    setSelectedLine(null);
+    loadFileDiff(filePath);
   };
 
   if (loading) {
@@ -286,6 +296,8 @@ function App() {
             selectedPath={selectedPath}
             selectedLine={selectedLine}
             diffLines={diffLines}
+            availableFiles={Array.from(fileDiffs.keys())}
+            onFileSelect={handleFileSelect}
           />
         </div>
       </div>

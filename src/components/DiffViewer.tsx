@@ -13,12 +13,16 @@ interface DiffViewerProps {
   selectedPath: string | null;
   selectedLine: number | null;
   diffLines: DiffLineInfo[];
+  availableFiles?: string[];
+  onFileSelect?: (path: string) => void;
 }
 
 export const DiffViewer: React.FC<DiffViewerProps> = ({
   selectedPath,
   selectedLine,
-  diffLines
+  diffLines,
+  availableFiles = [],
+  onFileSelect
 }) => {
   const lineRefs = useRef<Map<number, HTMLDivElement>>(new Map());
 
@@ -164,6 +168,39 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({
 
   return (
     <div className="h-full flex flex-col bg-[#1c2128]">
+      {/* File Tabs Bar */}
+      {availableFiles.length > 0 && (
+        <div className="bg-[#161b22] border-b border-[#30363d] overflow-x-auto">
+          <div className="flex items-center gap-0.5 px-1 py-1">
+            {availableFiles.map((filePath) => {
+              const fileName = filePath.split('/').pop() || filePath;
+              const isSelected = selectedPath === filePath;
+
+              return (
+                <button
+                  key={filePath}
+                  onClick={() => onFileSelect?.(filePath)}
+                  className={`
+                    flex items-center gap-2 px-3 py-1.5 text-xs font-medium
+                    transition-colors whitespace-nowrap
+                    ${isSelected
+                      ? 'bg-[#1c2128] text-[#c9d1d9] border-t-2 border-t-[#58a6ff]'
+                      : 'bg-transparent text-[#8b949e] hover:text-[#c9d1d9] hover:bg-[#1c2128]/50'
+                    }
+                  `}
+                  title={filePath}
+                >
+                  <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0113.25 16h-9.5A1.75 1.75 0 012 14.25V1.75zm1.75-.25a.25.25 0 00-.25.25v12.5c0 .138.112.25.25.25h9.5a.25.25 0 00.25-.25V6h-2.75A1.75 1.75 0 019 4.25V1.5H3.75a.25.25 0 00-.25.25zM10.5 4.25c0 .138.112.25.25.25h2.688a.252.252 0 00-.011-.013l-2.914-2.914a.272.272 0 00-.013-.011V4.25z"/>
+                  </svg>
+                  {fileName}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <div className="bg-[#1c2128] text-white px-6 py-4 border-b border-[#30363d]">
         <div className="flex items-center justify-between">
