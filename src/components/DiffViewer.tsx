@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useMemo } from 'react';
-import { getLanguageFromFileName, highlightCode } from '../utils/syntax';
-import 'prismjs/themes/prism-tomorrow.css';
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 
 export interface DiffLineInfo {
   type: 'added' | 'removed' | 'context' | 'info';
@@ -22,13 +22,36 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({
 }) => {
   const lineRefs = useRef<Map<number, HTMLDivElement>>(new Map());
 
-  // Detect language from file path
+  // Detect language from file extension
   const language = useMemo(() => {
-    if (selectedPath) {
-      const fileName = selectedPath.split('/').pop() || '';
-      return getLanguageFromFileName(fileName);
-    }
-    return 'javascript';
+    if (!selectedPath) return 'text';
+    const ext = selectedPath.split('.').pop()?.toLowerCase();
+    const langMap: Record<string, string> = {
+      'js': 'javascript',
+      'jsx': 'jsx',
+      'ts': 'typescript',
+      'tsx': 'tsx',
+      'py': 'python',
+      'java': 'java',
+      'c': 'c',
+      'cpp': 'cpp',
+      'cs': 'csharp',
+      'go': 'go',
+      'rs': 'rust',
+      'rb': 'ruby',
+      'php': 'php',
+      'sql': 'sql',
+      'sh': 'bash',
+      'json': 'json',
+      'yaml': 'yaml',
+      'yml': 'yaml',
+      'xml': 'xml',
+      'html': 'html',
+      'css': 'css',
+      'scss': 'scss',
+      'md': 'markdown',
+    };
+    return langMap[ext || ''] || 'text';
   }, [selectedPath]);
 
   // Scroll to selected line when it changes
@@ -107,6 +130,38 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({
     }
   };
 
+  // Render syntax highlighted code
+  const renderHighlightedCode = (content: string) => {
+    if (!content || content.trim() === '') return ' ';
+
+    try {
+      return (
+        <SyntaxHighlighter
+          language={language}
+          style={vscDarkPlus}
+          customStyle={{
+            margin: 0,
+            padding: 0,
+            background: 'transparent',
+            fontSize: 'inherit',
+            lineHeight: 'inherit',
+          }}
+          codeTagProps={{
+            style: {
+              background: 'transparent',
+              fontFamily: 'inherit',
+            }
+          }}
+          PreTag="span"
+        >
+          {content}
+        </SyntaxHighlighter>
+      );
+    } catch {
+      return content;
+    }
+  };
+
   return (
     <div className="h-full flex flex-col bg-[#1c2128]">
       {/* Header */}
@@ -177,19 +232,10 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({
                 </div>
 
                 {/* Content */}
-                <div className={`flex-1 px-2 py-0.5 whitespace-pre ${
+                <div className={`flex-1 px-2 py-0.5 ${
                   line.type === 'info' ? 'font-semibold text-[#58a6ff]' : ''
                 }`}>
-                  {line.type === 'info' ? (
-                    line.content || ' '
-                  ) : (
-                    <span
-                      className="syntax-highlighted"
-                      dangerouslySetInnerHTML={{
-                        __html: highlightCode(line.content || ' ', language)
-                      }}
-                    />
-                  )}
+                  {line.type === 'info' ? line.content : renderHighlightedCode(line.content)}
                 </div>
               </div>
             );
