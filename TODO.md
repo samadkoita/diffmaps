@@ -20,3 +20,8 @@
 - UI Polish and improvemets
 - Multiple traces: Sub-agents. How to ensure non-overlapping? 
 - Font of the diff is way too big and other stuff is 
+- Streaming while agent generating response
+- Wire up: You give a PR link / codebase link, etc. and the backend automatically handles things.
+    - Checks if the codebase is present in the backend
+    - If not, clones it and creates a diff
+

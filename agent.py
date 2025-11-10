@@ -54,20 +54,12 @@ Each code-map is:
 interface CodemapPayload {  
   id: string;                    // Trace ID
   title: string;                 // Trace name
-  description: string;           // What this trace shows
   locations: Location[];         // Locations in the codebase
   traceTextDiagram: string;      // ASCII flow diagram
+  description: string;           // What this trace shows
   traceGuide: string;            // Markdown documentation
 }
 ```
-
-### `description: string`
-```typescript
-description: "Maps the complete flow from receiving a Git diff patch through parsing (either standard unified or word-diff format), intelligent line merging with similarity detection, and final rendering with syntax highlighting. Key entry points: standard diff at [1a]."
-```
-- Overview paragraph
-- References key locations using `[1a]` syntax
-- Gives reader the big picture
 
 
 ### Locations
@@ -103,6 +95,14 @@ Relationships between locations are NOT stored as explicit data structures. Inst
 
 The indentation shows that 1a calls 1b, but there's no explicit `connection` object.
 
+### `description: string`
+```typescript
+description: "Maps the complete flow from receiving a Git diff patch through parsing (either standard unified or word-diff format), intelligent line merging with similarity detection, and final rendering with syntax highlighting. Key entry points: standard diff at [1a]."
+```
+- Overview paragraph
+- References key locations using `[1a]` syntax
+- Gives reader the big picture
+
 
 **Purpose of Each Field:**
 
@@ -115,7 +115,6 @@ The indentation shows that 1a calls 1b, but there's no explicit `connection` obj
 ### Trace Text Diagram
 
 This is the MOST crucial part of the codemap. It is a visual ASCII representation of the high level flow of the code, tracing the execution flows through the codebase.
-
 
 ```
 ├── parseDiff(patch, options) <-- 1a
