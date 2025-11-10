@@ -19,6 +19,79 @@ const emptyDiffMap: DiffMap = {
   traces: []
 };
 
+// Default API config
+const DEFAULT_CONFIG = {
+  repo_path: 'repo/nanochat',
+  base_commit: '81597cd616900191bd0f30f8edd2b9cff2f674f3',
+  target_commit: '8892470f2975d80e6ef8c2f25d72d890beb50398',
+  workspace_name: 'nanochat'
+};
+
+// Parse URL parameters
+function getUrlParams() {
+  const params = new URLSearchParams(window.location.search);
+  return {
+    mock: params.get('mock') === 'true',
+    repo_path: params.get('repo') || DEFAULT_CONFIG.repo_path,
+    base_commit: params.get('base') || DEFAULT_CONFIG.base_commit,
+    target_commit: params.get('target') || DEFAULT_CONFIG.target_commit,
+    workspace_name: params.get('workspace') || DEFAULT_CONFIG.workspace_name,
+  };
+}
+
+// Fetch diffmap from backend API
+async function fetchDiffmapFromAPI(
+  repo_path: string,
+  base_commit: string,
+  target_commit: string,
+  workspace_name: string
+): Promise<DiffMap> {
+  const response = await fetch('/api/generate-diffmap', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      repo_path,
+      base_commit,
+      target_commit,
+      workspace_name,
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`API request failed: ${response.status}`);
+  }
+
+  const reader = response.body?.getReader();
+  if (!reader) {
+    throw new Error('Failed to get response reader');
+  }
+
+  const decoder = new TextDecoder();
+  let buffer = '';
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split('\n');
+    buffer = lines.pop() || '';
+
+    for (const line of lines) {
+      if (line.startsWith('data:')) {
+        const data = JSON.parse(line.slice(5).trim());
+        if (data.type === 'complete') {
+          return data.payload;
+        }
+      }
+    }
+  }
+
+  throw new Error('API did not return complete event');
+}
+
 function App() {
   const [diffMap, setDiffMap] = useState<DiffMap>(emptyDiffMap);
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
@@ -36,22 +109,40 @@ function App() {
         setLoading(true);
         setError(null);
 
-        // Load the most recent diffmap JSON from output directory
-        const diffmapResponse = await fetch('/output/diffmap_nanochat_20251109_152015.json');
-        if (!diffmapResponse.ok) {
-          throw new Error('Failed to load diffmap JSON');
+        const params = getUrlParams();
+        let diffmapData: DiffMap;
+
+        if (params.mock) {
+          // Mock mode: Load static file
+          const diffmapResponse = await fetch('/output/diffmap_nanochat_20251109_152015.json');
+          if (!diffmapResponse.ok) {
+            throw new Error('Failed to load diffmap JSON');
+          }
+          diffmapData = await diffmapResponse.json();
+        } else {
+          // API mode: Fetch from backend
+          diffmapData = await fetchDiffmapFromAPI(
+            params.repo_path,
+            params.base_commit,
+            params.target_commit,
+            params.workspace_name
+          );
         }
-        const diffmapData: DiffMap = await diffmapResponse.json();
+
         setDiffMap(diffmapData);
 
-        // Load the corresponding patch file
-        if (diffmapData.metadata.diff_file) {
+        // Load the corresponding patch file or use inline diff
+        if (params.mock && diffmapData.metadata.diff_file) {
           const patchResponse = await fetch(`/output/${diffmapData.metadata.diff_file}`);
           if (!patchResponse.ok) {
             throw new Error('Failed to load patch file');
           }
           const patchContent = await patchResponse.text();
           const parsedDiffs = parsePatchFile(patchContent);
+          setFileDiffs(parsedDiffs);
+        } else if ('diff' in diffmapData) {
+          // API mode: use inline diff from payload
+          const parsedDiffs = parsePatchFile((diffmapData as any).diff);
           setFileDiffs(parsedDiffs);
         }
 
