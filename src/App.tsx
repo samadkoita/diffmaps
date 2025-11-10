@@ -142,7 +142,8 @@ function App() {
         setDiffMap(diffmapData);
 
         // Load the corresponding patch file or use inline diff
-        if (params.mock && diffmapData.metadata.diff_file) {
+        if (diffmapData.metadata.diff_file) {
+          // Load the patch file from output directory
           const patchResponse = await fetch(`/output/${diffmapData.metadata.diff_file}`);
           if (!patchResponse.ok) {
             throw new Error('Failed to load patch file');

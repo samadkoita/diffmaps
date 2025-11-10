@@ -204,7 +204,7 @@ export function extractFileContent(
 /**
  * Parse file reference from new schema format
  * Supports formats like:
- * - "nanochat://b/tasks/spellingbee.py:113"
+ * - "workspace_name://b/tasks/spellingbee.py:113"
  * - "1a" (location ID reference)
  */
 export function parseFileReference(
@@ -217,8 +217,9 @@ export function parseFileReference(
   const location = locations.find(loc => loc.id === reference);
   if (location) {
     // Parse the path from the location
-    // Format: "nanochat://b/tasks/spellingbee.py" -> "tasks/spellingbee.py"
-    const pathMatch = location.path.match(/^nanochat:\/\/[ab]\/(.+)/);
+    // Format: "workspace_name://b/tasks/spellingbee.py" -> "tasks/spellingbee.py"
+    // The workspace name can be any string before ://
+    const pathMatch = location.path.match(/^[^:]+:\/\/[ab]\/(.+)/);
     if (pathMatch) {
       return {
         path: pathMatch[1],
@@ -228,8 +229,8 @@ export function parseFileReference(
   }
 
   // Otherwise, try to parse as direct file reference
-  // Format: "nanochat://b/tasks/spellingbee.py:113" -> "tasks/spellingbee.py", 113
-  const match = reference.match(/^nanochat:\/\/[ab]\/(.+?)(?::(\d+))?$/);
+  // Format: "workspace_name://b/tasks/spellingbee.py:113" -> "tasks/spellingbee.py", 113
+  const match = reference.match(/^[^:]+:\/\/[ab]\/(.+?)(?::(\d+))?$/);
   if (match) {
     return {
       path: match[1],
