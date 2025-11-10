@@ -1,0 +1,9 @@
+[submodule "repo/ui"]
+	path = repo/ui
+	url = https://github.com/samadkoita/ui
+[submodule "repo/repos/nanochat"]
+	path = repo/repos/nanochat
+	url = https://github.com/samadkoita/nanochat
+[submodule "repos/nanochat"]
+	path = repos/nanochat
+	url = https://github.com/samadkoita/nanochat

@@ -1,0 +1,55 @@
+{
+  "title": "Diffmap",
+  "metadata": {
+    "generated_at": "2025-11-09T15:17:58.749551",
+    "repo_path": "repo/nanochat",
+    "base_commit": "81597cd616900191bd0f30f8edd2b9cff2f674f3",
+    "target_commit": "8892470f2975d80e6ef8c2f25d72d890beb50398",
+    "workspace_name": "nanochat",
+    "diff_file": "diff_nanochat_20251109_151758.patch"
+  },
+  "traces": [
+    {
+      "id": "1",
+      "title": "Test Codemap",
+      "description": "This is a test",
+      "traceTextDiagram": "SpellingBee Task Integration Flow\n└── Training Pipeline Entry Points\n    ├── SFT Training (chat_sft.py) <-- nanochat://b/scripts/chat_sft.py:90\n    │   ├── SimpleSpelling(size=300) <-- 1d\n    │   └── SpellingBee(size=300) <-- nanochat://b/scripts/chat_sft.py:91",
+      "locations": [],
+      "parsedTree": [
+        {
+          "text": "SpellingBee Task Integration Flow",
+          "reference": null,
+          "indent_level": 0,
+          "children": [
+            {
+              "text": "Training Pipeline Entry Points",
+              "reference": null,
+              "indent_level": 4,
+              "children": [
+                {
+                  "text": "SFT Training (chat_sft.py)",
+                  "reference": "nanochat://b/scripts/chat_sft.py:90",
+                  "indent_level": 8,
+                  "children": [
+                    {
+                      "text": "SimpleSpelling(size=300)",
+                      "reference": "1d",
+                      "indent_level": 12,
+                      "children": []
+                    },
+                    {
+                      "text": "SpellingBee(size=300)",
+                      "reference": "nanochat://b/scripts/chat_sft.py:91",
+                      "indent_level": 12,
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

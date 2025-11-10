@@ -1,0 +1,159 @@
+{
+  "title": "SpellingBee Task Integration: String Counting Capability",
+  "description": "Adds SpellingBee evaluation task with character counting support, requiring calculator enhancements for string operations and distributed file downloading",
+  "traces": [
+    {
+      "id": "1",
+      "title": "SpellingBee Task Integration Flow",
+      "description": "From file download infrastructure through calculator string operation support to task registration in training and evaluation pipelines",
+      "locations": [
+        {
+          "id": "1a",
+          "path": "nanochat://b/common.py",
+          "lineNumber": 8,
+          "lineContent": "import fcntl",
+          "title": "Infrastructure: File locking imports",
+          "description": "Adds fcntl and urllib.request imports to support distributed file downloading with lock coordination"
+        },
+        {
+          "id": "1b",
+          "path": "nanochat://b/common.py",
+          "lineNumber": 61,
+          "lineContent": "def download_file_with_lock(url, filename):",
+          "title": "New utility: Distributed file download",
+          "description": "Downloads task data files with exclusive file locking to prevent concurrent downloads across multiple training ranks in distributed setup"
+        },
+        {
+          "id": "1c",
+          "path": "nanochat://b/common.py",
+          "lineNumber": 77,
+          "lineContent": "fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)",
+          "title": "Lock mechanism: Exclusive file lock",
+          "description": "Acquires exclusive lock so only one rank downloads while others block, ensuring safe concurrent access in multi-GPU training"
+        },
+        {
+          "id": "1d",
+          "path": "nanochat://b/engine.py",
+          "lineNumber": 48,
+          "lineContent": "Evaluate a Python expression safely.",
+          "title": "Calculator enhancement: Extended docstring",
+          "description": "Updates use_calculator() to support both math expressions AND string operations like .count() - critical for SpellingBee task"
+        },
+        {
+          "id": "1e",
+          "path": "nanochat://b/engine.py",
+          "lineNumber": 55,
+          "lineContent": "if all([x in \"0123456789*+-/.() \" for x in expr]):",
+          "title": "Path 1: Pure math expressions",
+          "description": "First execution path - checks if expression contains only numeric characters and math operators (preserves original calculator behavior)"
+        },
+        {
+          "id": "1f",
+          "path": "nanochat://b/engine.py",
+          "lineNumber": 62,
+          "lineContent": "allowed_chars = \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'\\\"()._ \"",
+          "title": "Path 2: String operations allowed chars",
+          "description": "Defines whitelist for string operations - allows letters, quotes, dots, underscores, and parentheses for operations like 'strawberry'.count('r')"
+        },
+        {
+          "id": "1g",
+          "path": "nanochat://b/engine.py",
+          "lineNumber": 67,
+          "lineContent": "dangerous_patterns = ['__', 'import', 'exec', 'eval', 'compile', 'open', 'file',",
+          "title": "Security: Dangerous pattern blocking",
+          "description": "Comprehensive safety check blocking code injection attempts - prevents __import__, exec, eval, file operations, and attribute manipulation"
+        },
+        {
+          "id": "1h",
+          "path": "nanochat://b/engine.py",
+          "lineNumber": 75,
+          "lineContent": "if '.count(' not in expr:",
+          "title": "Restriction: Only .count() method allowed",
+          "description": "For now, only permits .count() string method - conservative approach that can be expanded later to support other safe string operations"
+        },
+        {
+          "id": "1i",
+          "path": "nanochat://b/tasks/spellingbee.py",
+          "lineNumber": 1,
+          "lineContent": "",
+          "title": "Reference: SpellingBee task module",
+          "description": "New task module (not in diff) that implements SimpleSpelling (e.g., 'spell the word apple') and SpellingBee (e.g., 'how many r in strawberry?') tasks"
+        },
+        {
+          "id": "1j",
+          "path": "nanochat://b/scripts/chat_eval.py",
+          "lineNumber": 26,
+          "lineContent": "from tasks.spellingbee import SpellingBee",
+          "title": "Eval integration: Import SpellingBee",
+          "description": "Imports SpellingBee task for evaluation pipeline"
+        },
+        {
+          "id": "1k",
+          "path": "nanochat://b/scripts/chat_eval.py",
+          "lineNumber": 169,
+          "lineContent": "'SpellingBee': partial(SpellingBee, size=256, split=\"test\"),",
+          "title": "Eval integration: Register in task registry",
+          "description": "Registers SpellingBee with 256 test examples in the evaluation task registry alongside MMLU, ARC, GSM8K, and HumanEval"
+        },
+        {
+          "id": "1l",
+          "path": "nanochat://b/scripts/chat_eval.py",
+          "lineNumber": 209,
+          "lineContent": "all_tasks = ['ARC-Easy', 'ARC-Challenge', 'MMLU', 'GSM8K', 'HumanEval', 'SpellingBee']",
+          "title": "Eval integration: Add to task list",
+          "description": "Adds SpellingBee to the default evaluation suite (baseline accuracy 0.0 since it's open-ended)"
+        },
+        {
+          "id": "1m",
+          "path": "nanochat://b/scripts/chat_sft.py",
+          "lineNumber": 31,
+          "lineContent": "from tasks.spellingbee import SimpleSpelling, SpellingBee",
+          "title": "SFT training: Import both spelling tasks",
+          "description": "Imports SimpleSpelling (basic spelling) and SpellingBee (character counting) for supervised fine-tuning"
+        },
+        {
+          "id": "1n",
+          "path": "nanochat://b/scripts/chat_sft.py",
+          "lineNumber": 90,
+          "lineContent": "SimpleSpelling(size=300, split=\"train\"), # 300 rows of Simple Spelling (e.g. spell the word 'apple')",
+          "title": "SFT training: Add SimpleSpelling (300 rows)",
+          "description": "Adds 300 examples of simple spelling tasks to training mixture for basic letter sequencing capability"
+        },
+        {
+          "id": "1o",
+          "path": "nanochat://b/scripts/chat_sft.py",
+          "lineNumber": 91,
+          "lineContent": "SpellingBee(size=300, split=\"train\"), # 300 rows of Spelling Bee (e.g. how many 'r' are in 'strawberry'?)",
+          "title": "SFT training: Add SpellingBee (300 rows)",
+          "description": "Adds 300 examples of character counting tasks - trains model to use .count() calculator for questions like 'how many r in strawberry'"
+        },
+        {
+          "id": "1p",
+          "path": "nanochat://b/scripts/mid_train.py",
+          "lineNumber": 31,
+          "lineContent": "from tasks.spellingbee import SimpleSpelling, SpellingBee",
+          "title": "Mid-training: Import spelling tasks",
+          "description": "Imports spelling tasks for larger-scale mid-training phase"
+        },
+        {
+          "id": "1q",
+          "path": "nanochat://b/scripts/mid_train.py",
+          "lineNumber": 104,
+          "lineContent": "SimpleSpelling(size=200000, split=\"train\"), # 200K rows of Simple Spelling (e.g. spell the word 'apple')",
+          "title": "Mid-training: Scale up SimpleSpelling (200K rows)",
+          "description": "Significantly scales up simple spelling data to 200K rows for more extensive training on letter sequencing"
+        },
+        {
+          "id": "1r",
+          "path": "nanochat://b/scripts/mid_train.py",
+          "lineNumber": 105,
+          "lineContent": "SpellingBee(size=80000, split=\"train\"), # 80K rows of Spelling Bee (e.g. how many 'r' are in 'strawberry'?)",
+          "title": "Mid-training: Scale up SpellingBee (80K rows)",
+          "description": "Adds 80K character counting examples - substantial training data to teach robust use of string.count() calculator operations"
+        }
+      ],
+      "traceTextDiagram": "SpellingBee Task Integration Flow\n=====================================\n\n┌─────────────────────────────────────────────────────────────────────────┐\n│                     INFRASTRUCTURE LAYER                                │\n│  nanochat://b/common.py:8,61,77                                         │\n│                                                                          │\n│  [1a] Import fcntl + urllib.request                                     │\n│         ↓                                                                │\n│  [1b] download_file_with_lock(url, filename)                            │\n│         ↓                                                                │\n│  [1c] fcntl.flock() - Exclusive lock for distributed download           │\n│                                                                          │\n│  Purpose: Safe concurrent file access across multiple training ranks    │\n└─────────────────────────────────────────────────────────────────────────┘\n                              ↓\n┌─────────────────────────────────────────────────────────────────────────┐\n│                     CALCULATOR ENHANCEMENT                               │\n│  nanochat://b/engine.py:48,55,62,67,75                                  │\n│                                                                          │\n│  [1d] Enhanced docstring: \"supports string operations like .count()\"    │\n│         ↓                                                                │\n│  [1e] Path 1: Pure Math ───→ \"0123456789*+-/.() \" only                 │\n│         ↓                                                                │\n│  [1f] Path 2: String Ops ──→ Letters + quotes + dots allowed            │\n│         ↓                                                                │\n│  [1g] Security Check ──────→ Block dangerous_patterns list              │\n│         ↓                                                                │\n│  [1h] Method Whitelist ────→ Only .count() permitted                    │\n│         ↓                                                                │\n│  eval_with_timeout(expr) for both paths                                 │\n│                                                                          │\n│  Example: \"'strawberry'.count('r')\" → evaluates to 3                    │\n└─────────────────────────────────────────────────────────────────────────┘\n                              ↓\n┌─────────────────────────────────────────────────────────────────────────┐\n│                       TASK DEFINITION                                    │\n│  nanochat://b/tasks/spellingbee.py (referenced, not in diff)            │\n│                                                                          │\n│  [1i] SimpleSpelling:  \"Spell the word 'apple'\" → \"a-p-p-l-e\"          │\n│       SpellingBee:     \"How many 'r' in 'strawberry'?\" → 3              │\n│                                                                          │\n└─────────────────────────────────────────────────────────────────────────┘\n                              ↓\n        ┌─────────────────────┴─────────────────────┐\n        ↓                                           ↓\n┌───────────────────────┐                  ┌────────────────────────┐\n│  EVALUATION PIPELINE  │                  │   TRAINING PIPELINES   │\n│  chat_eval.py         │                  │   (SFT + Mid-train)    │\n└───────────────────────┘                  └────────────────────────┘\n        ↓                                           ↓\n[1j] Import SpellingBee                    [1m] Import SimpleSpelling,\n        ↓                                            SpellingBee\n[1k] Register in task_module                       ↓\n     dictionary (256 test)          ┌──────────────┴──────────────┐\n        ↓                           ↓                             ↓\n[1l] Add to all_tasks list    ┌─────────┐                ┌──────────────┐\n     (baseline: 0.0)           │   SFT   │                │  Mid-train   │\n                               └─────────┘                └──────────────┘\n                                    ↓                            ↓\n                          [1n] +300 SimpleSpelling    [1q] +200K SimpleSpelling\n                          [1o] +300 SpellingBee       [1r] +80K SpellingBee\n                                    ↓                            ↓\n                          22.4K → 23K total           568K → 848K total\n\nData Flow Summary:\n==================\n1. Task files downloaded via download_file_with_lock() [1a-1c]\n2. Model generates tool calls: use_calculator(\"'strawberry'.count('r')\") \n3. Calculator validates and evaluates string operations [1d-1h]\n4. Training: SFT (600 examples) → Mid-train (280K examples) [1m-1r]\n5. Evaluation: 256 test examples in benchmark suite [1j-1l]",
+      "traceGuide": "# SpellingBee Task Integration\n\n## Motivation\nThe SpellingBee task addresses a common failure mode in LLMs: counting character occurrences in words. The famous \"strawberry problem\" (how many 'r's in 'strawberry'?) reveals that models struggle with character-level reasoning. This change adds systematic training and evaluation for this capability.\n\n## Architecture Overview\n\nThe integration has three layers:\n\n### 1. Infrastructure Layer (common.py)\n**Purpose:** Support distributed training with safe file downloads\n\n- `download_file_with_lock()` [1a-1c] enables multiple GPU ranks to safely fetch task data files\n- Uses `fcntl.flock(LOCK_EX)` for exclusive locking - only one rank downloads, others wait\n- Critical for multi-GPU training where all ranks need the same data files\n\n### 2. Calculator Enhancement (engine.py)\n**Purpose:** Extend calculator tool to support string operations\n\n**Original behavior [1e]:** Only math expressions like `123 + 456`\n\n**New behavior:** Two execution paths\n1. **Pure math** [1e]: Same as before - numeric chars + operators only\n2. **String operations** [1f-1h]: Allows expressions like `\"strawberry\".count(\"r\")`\n\n**Security measures [1g]:**\n- Whitelist approach: only specific characters allowed\n- Blacklist dangerous patterns: `__`, `import`, `exec`, `eval`, `open`, etc.\n- Method restriction [1h]: Only `.count()` permitted (conservative, expandable)\n\n**Example flow:**\n```python\n# Model sees: \"How many 'r' in 'strawberry'?\"\n# Model generates: use_calculator(\"'strawberry'.count('r')\")\n# Calculator validates: \n#   - Not pure math (has letters/quotes)\n#   - Passes allowed_chars check\n#   - Passes dangerous_patterns check  \n#   - Contains '.count('\n# Evaluates: \"'strawberry'.count('r')\" → 3\n```\n\n### 3. Task Integration\n\n**Two task types:**\n- **SimpleSpelling** [1n, 1q]: \"Spell 'apple'\" → \"a-p-p-l-e\" (basic sequencing)\n- **SpellingBee** [1o, 1r]: \"How many 'r' in 'strawberry'?\" → uses calculator → 3\n\n**Training phases:**\n1. **SFT (chat_sft.py)** [1m-1o]: 300 + 300 = 600 examples (introduces capability)\n2. **Mid-train (mid_train.py)** [1p-1r]: 200K + 80K = 280K examples (scales up)\n\n**Evaluation (chat_eval.py)** [1j-1l]:\n- Added to benchmark suite alongside MMLU, ARC, GSM8K, HumanEval\n- 256 test examples\n- Baseline accuracy: 0.0 (open-ended task, can't guess)\n\n## Key Design Decisions\n\n1. **Why file locking?** Distributed training means multiple processes might download simultaneously\n2. **Why .count() only?** Conservative security - start minimal, expand as needed\n3. **Why two spelling tasks?** SimpleSpelling teaches letter sequences, SpellingBee teaches calculator use\n4. **Why scale up in mid-train?** Initial SFT introduces the skill, mid-train reinforces it with volume\n\n## Data Scale Progression\n\n```\nSFT Phase:      600 spelling examples in 23K total\nMid-train:      280K spelling examples in 848K total\nEvaluation:     256 test examples\n```\n\nThe progression from 600 → 280K shows this is a priority capability requiring substantial training data."
+    }
+  ]
+}

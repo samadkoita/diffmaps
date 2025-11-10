@@ -37,3 +37,5 @@ logs/
 htmlcov/
 .pytest_cache/
 .tox/
+
+repo/

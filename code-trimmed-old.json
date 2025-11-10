@@ -1,0 +1,239 @@
+{
+    "files": [
+        {
+            "path": "ui://registry/blocks/diff-viewer/diff-viewer.tsx",
+            "content": "import { Diff, Hunk } from \"@/registry/ui/diff\";\n\nimport {\n  CollapsibleCard,\n  CollapsibleCardHeader,\n  CollapsibleCardTitle,\n  CollapsibleCardContent,\n} from \"@/registry/ui/collapsible-card\";\n\nimport { parseDiff, ParseOptions } from \"@/registry/ui/diff/utils/parse\";\nimport { parseWordDiff } from \"@/registry/ui/diff/utils/parse-word-diff\";\nimport { toWordDiff } from \"@/registry/ui/diff/utils/to-word-diff\";\n\nexport function DiffViewer({\n  patch,\n  options = {},\n}: {\n  patch: string;\n  options?: Partial<ParseOptions>;\n}) {\n  const [file] = options.wordDiff\n    ? parseWordDiff(toWordDiff(patch), options)\n    : parseDiff(patch, options);\n\n  return (\n    <CollapsibleCard\n      data-section-id=\"diff-viewer\"\n      id=\"diff-viewer\"\n      className=\"my-4 text-[0.8rem] w-full\"\n      defaultOpen\n    >\n      <CollapsibleCardHeader>\n        <CollapsibleCardTitle title={file.newPath}>\n          {file.newPath}\n        </CollapsibleCardTitle>\n      </CollapsibleCardHeader>\n      <CollapsibleCardContent>\n        <Diff fileName=\"file-changes.tsx\" hunks={file.hunks} type={file.type}>\n          {file.hunks.map((hunk) => (\n            <Hunk key={hunk.content} hunk={hunk} />\n          ))}\n        </Diff>\n      </CollapsibleCardContent>\n    </CollapsibleCard>\n  );\n}\n",
+            "extension": ".tsx",
+            "filename": "diff-viewer.tsx"
+        },
+        {
+            "path": "ui://registry/ui/diff/utils/parse.ts",
+            "content": "[Excluded for brevity]",
+            "extension": ".ts",
+            "filename": "parse.ts"
+        },
+        {
+            "path": "ui://registry/ui/diff/utils/to-word-diff.ts",
+            "content": "import parseDiff from \"parse-diff\";\nimport { diffArrays } from \"diff\";\n\nconst DIFF_HEADER_PREFIX = \"diff --git \";\nconst NO_NEWLINE_MARKER = \"\\\\ No newline at end of file\";\n\ninterface RawFileDiff {\n  headers: string[];\n  hunks: string[];\n}\n\ninterface Token {\n  value: string;\n  trailing: string;\n}\n\nconst joinLines = (segments: string[]): string =>\n  segments.length > 0 ? `${segments.join(\"\\n\")}\\n` : \"\";\n\nconst countLines = (text: string): number => {\n  if (!text) return 0;\n  const lines = text.split(\"\\n\");\n  if (lines.length > 0 && lines[lines.length - 1] === \"\") {\n    lines.pop();\n  }\n  return lines.length;\n};\n\nconst formatRange = (start: number | undefined, count: number): string => {\n  const normalizedStart =\n    typeof start === \"number\" && !Number.isNaN(start) ? start : count > 0 ? 1 : 0;\n\n  if (count === 1) return `${normalizedStart}`;\n  return `${normalizedStart},${count}`;\n};\n\nconst buildHunkHeader = (\n  chunk: parseDiff.Chunk,\n  before: string,\n  after: string\n): string => {\n  const suffixMatch = chunk.content.match(/^@@[^@]*@@(.*)$/);\n  const suffix = suffixMatch ? suffixMatch[1] ?? \"\" : \"\";\n\n  const oldRange = formatRange(chunk.oldStart, countLines(before));\n  const newRange = formatRange(chunk.newStart, countLines(after));\n\n  return `@@ -${oldRange} +${newRange} @@${suffix}`;\n};\n\nconst collectRawDiffs = (patch: string): RawFileDiff[] => {\n  const lines = patch.split(\"\\n\");\n  const files: RawFileDiff[] = [];\n\n  let current: RawFileDiff | null = null;\n  let collectingHunks = false;\n\n  for (const line of lines) {\n    if (line.startsWith(DIFF_HEADER_PREFIX)) {\n      if (current) files.push(current);\n      current = { headers: [line], hunks: [] };\n      collectingHunks = false;\n      continue;\n    }\n\n    if (!current) {\n      current = { headers: [], hunks: [] };\n      collectingHunks = false;\n      if (!line) continue;\n    }\n\n    if (!collectingHunks) {\n      if (line.startsWith(\"@@\")) {\n        collectingHunks = true;\n        current.hunks.push(line);\n      } else {\n        current.headers.push(line);\n      }\n    } else {\n      current.hunks.push(line);\n    }\n  }\n\n  if (current) files.push(current);\n\n  return files.filter((file) => file.hunks.length > 0);\n};\n\nconst buildChunkSnapshot = (\n  chunk: parseDiff.Chunk\n): { before: string; after: string; addedBlankLines: number[] } => {\n  const before: string[] = [];\n  const after: string[] = [];\n  const addedBlankLines: number[] = [];\n\n  chunk.changes.forEach((change) => {\n    if (change.content === NO_NEWLINE_MARKER) return;\n\n    const line = change.content.slice(1);\n    if (change.type === \"del\") {\n      before.push(line);\n    } else if (change.type === \"add\") {\n      after.push(line);\n      if (line.trim() === \"\") {\n        addedBlankLines.push(after.length - 1);\n      }\n    } else {\n      before.push(line);\n      after.push(line);\n    }\n  });\n\n  return {\n    before: joinLines(before),\n    after: joinLines(after),\n    addedBlankLines,\n  };\n};\n\nconst splitWords = (text: string): Token[] => {\n  const tokens: Token[] = [];\n  const regex = /([^\\s]+)(\\s*)/g;\n  let match: RegExpExecArray | null;\n\n  while ((match = regex.exec(text)) !== null) {\n    tokens.push({ value: match[1], trailing: match[2] });\n  }\n\n  return tokens;\n};\n\nconst wrapValue = (value: string, start: string, end: string): string =>\n  value\n    .split(\"\\n\")\n    .map((line) => {\n      if (!line) return `${start}${end}`;\n      const match = line.match(/(\\s*)$/);\n      const trailing = match ? match[1] : \"\";\n      const content = line.slice(0, line.length - trailing.length);\n      if (content) {\n        return `${start}${content}${end}${trailing}`;\n      }\n      return `${start}${line}${end}`;\n    })\n    .join(\"\\n\");\n\nconst computeWordDiff = (before: string, after: string): string => {\n  const beforeTokens = splitWords(before);\n  const afterTokens = splitWords(after);\n  const parts = diffArrays(\n    beforeTokens.map((token) => token.value),\n    afterTokens.map((token) => token.value)\n  );\n\n  let beforeIdx = 0;\n  let afterIdx = 0;\n  let pendingTrailing = \"\";\n  let result = \"\";\n\n  const extract = (tokens: Token[], index: number, count: number) => {\n    let content = \"\";\n    for (let i = 0; i < count; i += 1) {\n      const token = tokens[index + i];\n      const isLast = i === count - 1;\n      content += token.value;\n      if (!isLast) content += token.trailing;\n    }\n    const trailing = count > 0 ? tokens[index + count - 1].trailing : \"\";\n    return { content, trailing };\n  };\n\n  const flushPending = () => {\n    if (pendingTrailing) {\n      result += pendingTrailing;\n      pendingTrailing = \"\";\n    }\n  };\n\n  for (let partIdx = 0; partIdx < parts.length; partIdx += 1) {\n    const part = parts[partIdx];\n    const nextPart = parts[partIdx + 1];\n    const count = part.value.length;\n\n    if (part.added) {\n      flushPending();\n      const { content, trailing } = extract(afterTokens, afterIdx, count);\n      if (content.trim() === \"\" && trailing.trim() === \"\") {\n        result += content + trailing;\n      } else {\n        result += wrapValue(content, \"{+\", \"+}\");\n        result += trailing;\n      }\n      afterIdx += count;\n      continue;\n    }\n\n    if (part.removed) {\n      const { content } = extract(beforeTokens, beforeIdx, count);\n      if (nextPart && nextPart.added) {\n        flushPending();\n      }\n      if (content.trim() !== \"\") {\n        result += wrapValue(content, \"[-\", \"-]\");\n      }\n      beforeIdx += count;\n      if (!(nextPart && nextPart.added)) {\n        flushPending();\n      }\n      continue;\n    }\n\n    for (let i = 0; i < count; i += 1) {\n      flushPending();\n      const token = afterTokens[afterIdx + i];\n      result += token.value;\n      if (token.trailing) {\n        if (nextPart && nextPart.removed && token.trailing.includes(\"\\n\")) {\n          pendingTrailing = token.trailing;\n        } else {\n          result += token.trailing;\n        }\n      }\n    }\n\n    beforeIdx += count;\n    afterIdx += count;\n  }\n\n  flushPending();\n  return result;\n};\n\nconst applyAddedBlankLineMarkers = (text: string, blankLineIndices: number[]): string => {\n  if (!text || blankLineIndices.length === 0) return text;\n\n  const lines = text.split(\"\\n\");\n  blankLineIndices.forEach((index) => {\n    if (index < 0 || index >= lines.length) return;\n    const line = lines[index];\n    if (line === undefined) return;\n    if (line.trim() !== \"\") return;\n    const leadingWhitespaceMatch = line.match(/^\\s*/);\n    const leadingWhitespace = leadingWhitespaceMatch ? leadingWhitespaceMatch[0] : \"\";\n    lines[index] = `${leadingWhitespace}{++}`;\n  });\n\n  return lines.join(\"\\n\");\n};\n\nexport const toWordDiff = (patch: string): string => {\n  const parsedFiles = parseDiff(patch).filter((file) => file.chunks.length > 0);\n  const rawFiles = collectRawDiffs(patch);\n\n  if (!parsedFiles.length || parsedFiles.length !== rawFiles.length) {\n    return patch;\n  }\n\n  const converted = parsedFiles.map((file, index) => {\n    const headers = rawFiles[index]?.headers ?? [];\n    const hunks = file.chunks.map((chunk) => {\n      const { before, after, addedBlankLines } = buildChunkSnapshot(chunk);\n      const body = computeWordDiff(before, after);\n      const bodyWithBlankMarkers = applyAddedBlankLineMarkers(body, addedBlankLines);\n      const header = buildHunkHeader(chunk, before, after);\n      return bodyWithBlankMarkers ? `${header}\\n${bodyWithBlankMarkers}` : header;\n    });\n    const headerText = headers.join(\"\\n\");\n    const bodyText = hunks.join(\"\\n\");\n    return bodyText ? `${headerText}\\n${bodyText}` : headerText;\n  });\n\n  return converted.join(\"\\n\");\n};\n",
+            "extension": ".ts",
+            "filename": "to-word-diff.ts"
+        },
+        {
+            "path": "ui://registry/ui/diff/utils/parse-word-diff.ts",
+            "content": "[Excluded for brevity]",
+            "extension": ".ts",
+            "filename": "parse-word-diff.ts"
+        },
+        {
+            "path": "ui://registry/ui/diff/index.tsx",
+            "content": "\"use client\";\n\nimport React from \"react\";\nimport { refractor } from \"refractor/all\";\nimport \"./theme.css\";\nimport { ChevronsUpDown } from \"lucide-react\";\nimport { cn } from \"@/lib/utils\";\nimport {\n  guessLang,\n  Hunk as HunkType,\n  SkipBlock,\n  File,\n  Line as LineType,\n} from \"./utils\";\n\n/* -------------------------------------------------------------------------- */\n/*                                \u2014 Context \u2014                                 */\n/* -------------------------------------------------------------------------- */\n\ninterface DiffContextValue {\n  language: string;\n  fileStatus: File[\"type\"];\n}\n\nconst DiffContext = React.createContext<DiffContextValue | null>(null);\n\nfunction useDiffContext() {\n  const context = React.useContext(DiffContext);\n  if (!context) {\n    throw new Error(\"useDiffContext must be used within a Diff component\");\n  }\n  return context;\n}\n\n/* -------------------------------------------------------------------------- */\n/*                                \u2014 Helpers \u2014                                 */\n/* -------------------------------------------------------------------------- */\n\nfunction hastToReact(\n  node: ReturnType<typeof refractor.highlight>[\"children\"][number],\n  key: string\n): React.ReactNode {\n  if (node.type === \"text\") return node.value;\n  if (node.type === \"element\") {\n    const { tagName, properties, children } = node;\n    return React.createElement(\n      tagName,\n      {\n        key,\n        className: (properties.className as string[] | undefined)?.join(\" \"),\n      },\n      children.map((c, i) => hastToReact(c, `${key}-${i}`))\n    );\n  }\n  return null;\n}\n\nfunction highlight(code: string, lang: string): React.ReactNode[] {\n  const id = `${lang}:${code}`;\n  const tree = refractor.highlight(code, lang);\n  const nodes = tree.children.map((c, i) => hastToReact(c, `${id}-${i}`));\n  return nodes;\n}\n\n/* -------------------------------------------------------------------------- */\n/*                               \u2014 Root \u2014                                     */\n/* -------------------------------------------------------------------------- */\nexport interface DiffSelectionRange {\n  startLine: number;\n  endLine: number;\n}\n\nexport interface DiffProps\n  extends React.TableHTMLAttributes<HTMLTableElement>,\n    Pick<File, \"hunks\" | \"type\"> {\n  fileName?: string;\n  language?: string;\n}\n\nexport const Hunk = ({ hunk }: { hunk: HunkType | SkipBlock }) => {\n  return hunk.type === \"hunk\" ? (\n    <>\n      {hunk.lines.map((line, index) => (\n        <Line key={index} line={line} />\n      ))}\n    </>\n  ) : (\n    <SkipBlockRow lines={hunk.count} content={hunk.content} />\n  );\n};\n\nexport const Diff: React.FC<DiffProps> = ({\n  fileName,\n  language = guessLang(fileName),\n  hunks,\n  type,\n  className,\n  children,\n  ...props\n}) => {\n  return (\n    <DiffContext.Provider value={{ language, fileStatus: type }}>\n      <table\n        {...props}\n        className={cn(\n          \"[--code-added:var(--color-green-500)] [--code-removed:var(--color-orange-600)] font-mono text-[0.8rem] w-full m-0 border-separate border-0 outline-none overflow-x-auto border-spacing-0\",\n          className\n        )}\n      >\n        <tbody className=\"w-full box-border\">\n          {children ??\n            hunks.map((hunk, index) => <Hunk key={index} hunk={hunk} />)}\n        </tbody>\n      </table>\n    </DiffContext.Provider>\n  );\n};\n\nconst SkipBlockRow: React.FC<{\n  lines: number;\n  content?: string;\n}> = ({ lines, content }) => (\n  <>\n    <tr className=\"h-4\" />\n    <tr className={cn(\"h-10 font-mono bg-muted text-muted-foreground\")}>\n      <td />\n      <td className=\"opacity-50 select-none\">\n        <ChevronsUpDown className=\"size-4 mx-auto\" />\n      </td>\n      <td>\n        <span className=\"px-0 sticky left-2 italic opacity-50\">\n          {content || `${lines} lines hidden`}\n        </span>\n      </td>\n    </tr>\n    <tr className=\"h-4\" />\n  </>\n);\n\nconst Line: React.FC<{\n  line: LineType;\n}> = ({ line }) => {\n  const { language, fileStatus } = useDiffContext();\n  const Tag =\n    line.type === \"insert\" ? \"ins\" : line.type === \"delete\" ? \"del\" : \"span\";\n  const lineNumberNew =\n    line.type === \"normal\" ? line.newLineNumber : line.lineNumber;\n  const lineNumberOld = line.type === \"normal\" ? line.oldLineNumber : undefined;\n\n  return (\n    <tr\n      data-line-new={lineNumberNew ?? undefined}\n      data-line-old={lineNumberOld ?? undefined}\n      data-line-kind={line.type}\n      className={cn(\"whitespace-pre-wrap box-border border-none h-5 min-h-5\", {\n        \"bg-[var(--code-added)]/10\":\n          line.type === \"insert\" && fileStatus !== \"add\",\n        \"bg-[var(--code-removed)]/10\":\n          line.type === \"delete\" && fileStatus !== \"delete\",\n      })}\n    >\n      <td\n        className={cn(\"border-transparent w-1 border-l-3\", {\n          \"border-[color:var(--code-added)]/60\": line.type === \"insert\",\n          \"border-[color:var(--code-removed)]/80\": line.type === \"delete\",\n        })}\n      />\n      <td className=\"tabular-nums text-center opacity-50 px-2 text-xs select-none\">\n        {line.type === \"delete\" ? \"\u2013\" : lineNumberNew}\n      </td>\n      <td className=\"text-nowrap pr-6\">\n        <Tag>\n          {line.content.map((seg, i) => (\n            <span\n              key={i}\n              className={cn({\n                \"bg-[var(--code-added)]/20\": seg.type === \"insert\",\n                \"bg-[var(--code-removed)]/20\": seg.type === \"delete\",\n              })}\n            >\n              {highlight(seg.value, language).map((n, idx) => (\n                <React.Fragment key={idx}>{n}</React.Fragment>\n              ))}\n            </span>\n          ))}\n        </Tag>\n      </td>\n    </tr>\n  );\n};\n",
+            "extension": ".tsx",
+            "filename": "index.tsx"
+        }
+    ],
+    "metadata": {
+        "mode": "SMART",
+        "originalPrompt": "Explore: Diff Viewer Component Implementation. From parsing diff patches to rendering the UI\nStart from: diff-viewer.tsx, parse, parse-word-diff, to-word-diff"
+    },
+    "title": "Diff Viewer Component: From Git Patches to Rendered UI",
+    "description": "Maps the complete flow from receiving a Git diff patch through parsing (either standard unified or word-diff format), intelligent line merging with similarity detection, and final rendering with syntax highlighting. Key entry points: standard diff at [1a], word-diff mode at [2a], line merging algorithm at [3a], and rendering at [6a].",
+    "traces": [
+        {
+            "id": "1",
+            "title": "Standard Diff Parsing Flow",
+            "description": "Core parsing system for unified diff format - traces from DiffViewer entry through gitdiff-parser integration to intelligent line merging",
+            "traceTextDiagram": "Standard Diff Parsing Flow\n\u2514\u2500\u2500 DiffViewer component <-- ui://registry/blocks/diff-viewer/diff-viewer.tsx:14\n    \u251c\u2500\u2500 parseDiff(patch, options) <-- 1a\n    \u2502   \u251c\u2500\u2500 gitDiffParser.parse(diff) <-- 1b\n    \u2502   \u2502   \u2514\u2500\u2500 [returns File[] with hunks]\n    \u2502   \u251c\u2500\u2500 file.hunks.map(parseHunk) <-- 1c\n    \u2502   \u2502   \u2514\u2500\u2500 parseHunk(hunk, opts) <-- ui://registry/ui/diff/utils/parse.ts:386\n    \u2502   \u2502       \u251c\u2500\u2500 if maxDiffDistance === 1 <-- ui://registry/ui/diff/utils/parse.ts:392\n    \u2502   \u2502       \u2502   \u2514\u2500\u2500 mergeAdjacentLines() <-- 1d\n    \u2502   \u2502       \u2502       \u2514\u2500\u2500 isSimilarEnough check <-- ui://registry/ui/diff/utils/parse.ts:165\n    \u2502   \u2502       \u2502           \u2514\u2500\u2500 buildInlineDiffSegments() <-- 1f\n    \u2502   \u2502       \u2502               \u2514\u2500\u2500 diffWords + diffChars\n    \u2502   \u2502       \u2514\u2500\u2500 else\n    \u2502   \u2502           \u2514\u2500\u2500 mergeModifiedLines() <-- 1e\n    \u2502   \u2502               \u251c\u2500\u2500 buildChangeIndices() <-- ui://registry/ui/diff/utils/parse.ts:186\n    \u2502   \u2502               \u251c\u2500\u2500 buildInitialPairs() <-- ui://registry/ui/diff/utils/parse.ts:236\n    \u2502   \u2502               \u2502   \u2514\u2500\u2500 findBestInsertForDelete() <-- ui://registry/ui/diff/utils/parse.ts:200\n    \u2502   \u2502               \u2502       \u2514\u2500\u2500 calculateChangeRatio() <-- ui://registry/ui/diff/utils/parse.ts:223\n    \u2502   \u2502               \u2514\u2500\u2500 emitLines() <-- ui://registry/ui/diff/utils/parse.ts:306\n    \u2502   \u2502                   \u2514\u2500\u2500 emitModified() <-- ui://registry/ui/diff/utils/parse.ts:291\n    \u2502   \u2502                       \u2514\u2500\u2500 buildInlineDiffSegments() <-- 1f\n    \u2502   \u2514\u2500\u2500 insertSkipBlocks(hunks) <-- ui://registry/ui/diff/utils/parse.ts:410\n    \u2502       \u2514\u2500\u2500 [adds skip blocks between hunks]\n    \u2514\u2500\u2500 returns File[] with merged lines",
+            "locations": [
+                {
+                    "id": "1a",
+                    "path": "ui://registry/blocks/diff-viewer/diff-viewer.tsx",
+                    "lineNumber": 23,
+                    "lineContent": ": parseDiff(patch, options);",
+                    "title": "Entry: Standard diff parsing",
+                    "description": "DiffViewer calls parseDiff when wordDiff option is false"
+                },
+                {
+                    "id": "1b",
+                    "path": "ui://registry/ui/diff/utils/parse.ts",
+                    "lineNumber": 445,
+                    "lineContent": "const files = gitDiffParser.parse(diff);",
+                    "title": "External parser integration",
+                    "description": "Delegates to gitdiff-parser library to extract file metadata and hunks"
+                },
+                {
+                    "id": "1c",
+                    "path": "ui://registry/ui/diff/utils/parse.ts",
+                    "lineNumber": 449,
+                    "lineContent": "hunks: insertSkipBlocks(file.hunks.map((hunk) => parseHunk(hunk, opts))),",
+                    "title": "Hunk processing pipeline",
+                    "description": "Maps each hunk through parseHunk then adds skip blocks for hidden lines"
+                },
+                {
+                    "id": "1d",
+                    "path": "ui://registry/ui/diff/utils/parse.ts",
+                    "lineNumber": 393,
+                    "lineContent": ": mergeAdjacentLines(hunk.changes, options)",
+                    "title": "Adjacent line merging",
+                    "description": "For maxDiffDistance=1, uses simpler adjacent-only algorithm"
+                },
+                {
+                    "id": "1e",
+                    "path": "ui://registry/ui/diff/utils/parse.ts",
+                    "lineNumber": 394,
+                    "lineContent": ": mergeModifiedLines(hunk.changes, options),",
+                    "title": "Advanced line merging",
+                    "description": "For larger distances, uses sophisticated pairing algorithm"
+                },
+                {
+                    "id": "1f",
+                    "path": "ui://registry/ui/diff/utils/parse.ts",
+                    "lineNumber": 173,
+                    "lineContent": "content: buildInlineDiffSegments(current, next, options),",
+                    "title": "Inline diff generation",
+                     "description": "Creates word-level diff segments for merged lines"
+                }
+            ],
+            "traceGuide": "# Motivation\n\nWhen displaying Git diffs in a UI, raw unified diff format shows deletions and insertions as separate lines, even when they represent modifications to the same line. This creates visual clutter and makes it harder to see **what actually changed**. The standard diff parsing flow solves this by intelligently **merging adjacent delete/insert pairs** into single lines with inline word-level highlighting, similar to GitHub's diff view.\n\nFor example, instead of showing:\n```\n- const oldName = \"value\";\n+ const newName = \"value\";\n```\n\nThe parser merges these into one line and highlights only the changed word: `oldName` \u2192 `newName`.\n\n# Details\n\n## Entry Point\n\nThe `DiffViewer` component receives a patch string and calls `parseDiff()` [1a] to transform it into a structured format suitable for rendering.\n\n## External Parser Integration\n\n`parseDiff()` delegates to the **gitdiff-parser** library [1b] to handle the heavy lifting of extracting file metadata (paths, revisions, modes) and splitting the patch into hunks. This returns an array of `File` objects with raw `changes` arrays.\n\n## Intelligent Line Merging\n\nThe core innovation happens in `parseHunk()` [1c], which processes each hunk's changes. When `mergeModifiedLines` is enabled (the default), the parser uses one of two algorithms:\n\n- **Adjacent-only** [1d]: For `maxDiffDistance=1`, uses the simpler `mergeAdjacentLines()` which only pairs consecutive delete/insert lines\n- **Distance-based** [1e]: For larger distances (default 30 lines), uses `mergeModifiedLines()` which can pair deletes and inserts that are up to N lines apart\n\nThe distance-based algorithm works by:\n1. Building indices of all insert and delete positions\n2. Finding the **best matching insert** for each delete based on content similarity\n3. Using `calculateChangeRatio()` to measure similarity via word-level diffing\n4. Rejecting pairs where more than 45% of content changed (configurable via `maxChangeRatio`)\n\n## Inline Diff Generation\n\nWhen two lines are successfully paired, `buildInlineDiffSegments()` [1f] creates fine-grained highlighting:\n- Uses `diffWords()` to find word-level changes\n- For small edits (\u22644 characters by default), applies `diffChars()` for character-level precision\n- Returns an array of segments, each marked as \"insert\", \"delete\", or \"normal\"\n\n## Skip Blocks\n\nFinally, `insertSkipBlocks()` adds visual separators between hunks that aren't adjacent in the original file, showing \"X lines hidden\" indicators in the UI.\n\nThe result is a `File[]` array where each file contains hunks with intelligently merged lines, ready for the rendering pipeline to display with syntax highlighting."
+        },
+        {
+            "id": "2",
+            "title": "Word-Diff Mode Processing Flow",
+            "description": "Alternative parsing path for word-diff format - converts unified diff to word-diff format then parses with specialized parser",
+            "traceTextDiagram": "Word-Diff Mode Processing Flow\n\u2514\u2500\u2500 DiffViewer component <-- ui://registry/blocks/diff-viewer/diff-viewer.tsx:14\n    \u251c\u2500\u2500 options.wordDiff check <-- ui://registry/blocks/diff-viewer/diff-viewer.tsx:21\n    \u2502   \u2514\u2500\u2500 parseWordDiff(toWordDiff(patch)) <-- 2a\n    \u2502       \u251c\u2500\u2500 toWordDiff() conversion <-- ui://registry/ui/diff/utils/to-word-diff.ts:250\n    \u2502       \u2502   \u251c\u2500\u2500 parseDiff() library call <-- 2b\n    \u2502       \u2502   \u2502   \u2514\u2500\u2500 returns File[] with chunks\n    \u2502       \u2502   \u251c\u2500\u2500 file.chunks.map() <-- ui://registry/ui/diff/utils/to-word-diff.ts:260\n    \u2502       \u2502   \u2502   \u2514\u2500\u2500 buildChunkSnapshot() <-- 2c\n    \u2502       \u2502   \u2502       \u251c\u2500\u2500 separates before/after <-- ui://registry/ui/diff/utils/to-word-diff.ts:96\n    \u2502       \u2502   \u2502       \u2514\u2500\u2500 returns {before, after} <-- ui://registry/ui/diff/utils/to-word-diff.ts:113\n    \u2502       \u2502   \u251c\u2500\u2500 computeWordDiff(before, after) <-- 2d\n    \u2502       \u2502   \u2502   \u251c\u2500\u2500 splitWords() tokenizes <-- ui://registry/ui/diff/utils/to-word-diff.ts:148\n    \u2502       \u2502   \u2502   \u251c\u2500\u2500 diffArrays() compares <-- ui://registry/ui/diff/utils/to-word-diff.ts:150\n    \u2502       \u2502   \u2502   \u2514\u2500\u2500 for each part <-- ui://registry/ui/diff/utils/to-word-diff.ts:179\n    \u2502       \u2502   \u2502       \u251c\u2500\u2500 if added <-- ui://registry/ui/diff/utils/to-word-diff.ts:184\n    \u2502       \u2502   \u2502       \u2502   \u2514\u2500\u2500 wrapValue(\"{+\", \"+}\") <-- 2e\n    \u2502       \u2502   \u2502       \u2514\u2500\u2500 if removed <-- ui://registry/ui/diff/utils/to-word-diff.ts:197\n    \u2502       \u2502   \u2502           \u2514\u2500\u2500 wrapValue(\"[-\", \"-]\") <-- 2f\n    \u2502       \u2502   \u2514\u2500\u2500 returns word-diff string <-- ui://registry/ui/diff/utils/to-word-diff.ts:272\n    \u2502       \u2514\u2500\u2500 parseWordDiff() parses markers <-- ui://registry/ui/diff/utils/parse-word-diff.ts:300\n    \u2502           \u2514\u2500\u2500 returns File[] with segments <-- ui://registry/ui/diff/utils/parse-word-diff.ts:590\n    \u2514\u2500\u2500 Diff component renders result <-- ui://registry/ui/diff/index.tsx:92",
+            "locations": [
+                {
+                    "id": "2a",
+                    "path": "ui://registry/blocks/diff-viewer/diff-viewer.tsx",
+                    "lineNumber": 22,
+                    "lineContent": "? parseWordDiff(toWordDiff(patch), options)",
+                    "title": "Entry: Word-diff mode",
+                    "description": "When wordDiff option is true, converts then parses"
+                },
+                {
+                    "id": "2b",
+                    "path": "ui://registry/ui/diff/utils/to-word-diff.ts",
+                    "lineNumber": 251,
+                    "lineContent": "const parsedFiles = parseDiff(patch).filter((file) => file.chunks.length > 0);",
+                    "title": "Parse with parse-diff library",
+                    "description": "Uses external parse-diff library to extract structure"
+                },
+                {
+                    "id": "2c",
+                    "path": "ui://registry/ui/diff/utils/to-word-diff.ts",
+                    "lineNumber": 261,
+                    "lineContent": "const { before, after, addedBlankLines } = buildChunkSnapshot(chunk);",
+                    "title": "Extract before/after snapshots",
+                    "description": "Separates deleted and added lines into complete text versions"
+                },
+                {
+                    "id": "2d",
+                    "path": "ui://registry/ui/diff/utils/to-word-diff.ts",
+                    "lineNumber": 262,
+                    "lineContent": "const body = computeWordDiff(before, after);",
+                    "title": "Compute word-level diff",
+                    "description": "Tokenizes and diffs at word boundaries using diffArrays"
+                },
+                {
+                    "id": "2e",
+                    "path": "ui://registry/ui/diff/utils/to-word-diff.ts",
+                    "lineNumber": 190,
+                    "lineContent": "result += wrapValue(content, \"{+\", \"+}\");",
+                    "title": "Wrap insertions with markers",
+                    "description": "Adds {+ +} markers around inserted words"
+                },
+                {
+                    "id": "2f",
+                    "path": "ui://registry/ui/diff/utils/to-word-diff.ts",
+                    "lineNumber": 203,
+                    "lineContent": "result += wrapValue(content, \"[-\", \"-]\");",
+                    "title": "Wrap deletions with markers",
+                    "description": "Adds [- -] markers around deleted words"
+                }
+            ],
+            "traceGuide": "## Motivation\n\nGit's unified diff format shows line-by-line changes, but when a line has only small modifications (like changing a variable name), it displays as two separate lines: one deleted, one added. **Word-diff mode** solves this by converting unified diffs into a format that highlights **word-level changes inline**, making it easier to see exactly what changed within a line. For example, instead of showing `-const oldName = 5` and `+const newName = 5` as separate lines, word-diff shows them merged with markers: `const [-oldName-]{+newName+} = 5`.\n\n## Details\n\nThe word-diff processing flow has two main stages: **conversion** and **parsing**.\n\n**Conversion Stage** [2a]: The `toWordDiff` function takes a standard unified diff patch and transforms it into word-diff format. It first uses the `parse-diff` library to extract the structural information [2b], then for each hunk, it separates the content into \"before\" and \"after\" snapshots by collecting all deleted lines into one text block and all added lines into another [2c].\n\nThe core algorithm is `computeWordDiff` [2d], which tokenizes both texts into words using regex (`/([^\\s]+)(\\s*)/g`), then uses the `diff` library's `diffArrays` to compare word sequences [2d]. As it processes the diff results, it wraps inserted words with `{+ +}` markers [2e] and deleted words with `[- -]` markers [2f]. The output is a specially formatted string where inline changes are explicitly marked.\n\n**Parsing Stage**: The `parseWordDiff` function reads this marked-up text and extracts the inline edit information. It uses regex (`/\\{\\+([\\s\\S]*?)\\+\\}|\\[-([\\s\\S]*?)-\\]/g`) to find all markers and builds segment arrays that describe which parts of each line are insertions, deletions, or unchanged. A key optimization is `mergeOverlappingEdits`, which extracts common prefixes and suffixes from delete-insert pairs to minimize visual noise (e.g., `[-oldValue-]{+newValue+}` becomes `[-old-]{+new-}Value`).\n\nThe result is a `File[]` structure where each line contains an array of segments, each tagged with type `\"insert\"`, `\"delete\"`, or `\"normal\"`, ready for the UI renderer to apply appropriate styling."
+        },
+        {
+            "id": "3",
+            "title": "Intelligent Line Pairing Algorithm",
+            "description": "Advanced merging system in parse.ts - pairs delete/insert lines within distance threshold based on content similarity",
+            "traceTextDiagram": "Intelligent Line Pairing Algorithm (parse.ts)\n\u2514\u2500\u2500 mergeModifiedLines() entry <-- 3a\n    \u251c\u2500\u2500 buildChangeIndices() <-- ui://registry/ui/diff/utils/parse.ts:186\n    \u2502   \u2514\u2500\u2500 Separates insert/delete indices\n    \u251c\u2500\u2500 buildInitialPairs() <-- 3b\n    \u2502   \u2514\u2500\u2500 for each deleteIdx <-- ui://registry/ui/diff/utils/parse.ts:246\n    \u2502       \u2514\u2500\u2500 findBestInsertForDelete() <-- ui://registry/ui/diff/utils/parse.ts:247\n    \u2502           \u251c\u2500\u2500 Filter by maxDiffDistance <-- ui://registry/ui/diff/utils/parse.ts:221\n    \u2502           \u251c\u2500\u2500 calculateChangeRatio() <-- 3c\n    \u2502           \u2502   \u2514\u2500\u2500 diffWords() similarity <-- ui://registry/ui/diff/utils/parse.ts:47\n    \u2502           \u2514\u2500\u2500 if ratio > maxChangeRatio <-- 3d\n    \u2502               \u2514\u2500\u2500 Skip pairing (too different)\n    \u251c\u2500\u2500 buildUnpairedDeletePrefix() <-- ui://registry/ui/diff/utils/parse.ts:381\n    \u2502   \u2514\u2500\u2500 Track unpaired deletes for ordering\n    \u2514\u2500\u2500 emitLines() <-- 3e\n        \u2514\u2500\u2500 for each change <-- ui://registry/ui/diff/utils/parse.ts:316\n            \u251c\u2500\u2500 if paired delete+insert <-- ui://registry/ui/diff/utils/parse.ts:323\n            \u2502   \u2514\u2500\u2500 emitModified() <-- ui://registry/ui/diff/utils/parse.ts:346\n            \u2502       \u2514\u2500\u2500 buildInlineDiffSegments() <-- 3f\n            \u2502           \u251c\u2500\u2500 diffWords() at word level <-- ui://registry/ui/diff/utils/parse.ts:110\n            \u2502           \u2514\u2500\u2500 diffChars() for small edits <-- ui://registry/ui/diff/utils/parse.ts:132\n            \u2514\u2500\u2500 else unpaired <-- ui://registry/ui/diff/utils/parse.ts:326\n                \u2514\u2500\u2500 emitNormal() <-- ui://registry/ui/diff/utils/parse.ts:328\n                    \u2514\u2500\u2500 Keep as separate line",
+            "locations": [
+                {
+                    "id": "3a",
+                    "path": "ui://registry/ui/diff/utils/parse.ts",
+                    "lineNumber": 372,
+                    "lineContent": "const { insertIdxs, deleteIdxs } = buildChangeIndices(changes);",
+                    "title": "Index all changes",
+                    "description": "Builds arrays of insert and delete line indices"
+                },
+                {
+                    "id": "3b",
+                    "path": "ui://registry/ui/diff/utils/parse.ts",
+                    "lineNumber": 374,
+                    "lineContent": "const { pairOfDel, pairOfAdd } = buildInitialPairs(",
+                    "title": "Find optimal pairings",
+                    "description": "Matches deletes to inserts within maxDiffDistance"
+                },
+                {
+                    "id": "3c",
+                    "path": "ui://registry/ui/diff/utils/parse.ts",
+                    "lineNumber": 223,
+                    "lineContent": "const ratio = calculateChangeRatio(del.content, add.content);",
+                    "title": "Calculate similarity ratio",
+                    "description": "Uses diffWords to measure how similar two lines are"
+                },
+                {
+                    "id": "3d",
+                    "path": "ui://registry/ui/diff/utils/parse.ts",
+                    "lineNumber": 225,
+                    "lineContent": "if (ratio > options.maxChangeRatio) continue;",
+                    "title": "Filter by change threshold",
+                    "description": "Rejects pairs that differ too much (default 45%)"
+                },
+                {
+                    "id": "3e",
+                    "path": "ui://registry/ui/diff/utils/parse.ts",
+                    "lineNumber": 383,
+                    "lineContent": "return emitLines(changes, pairOfDel, pairOfAdd, unpairedDelPrefix, options);",
+                    "title": "Emit merged and unpaired lines",
+                    "description": "Generates final line array with paired lines merged"
+                },
+                {
+                    "id": "3f",
+                    "path": "ui://registry/ui/diff/utils/parse.ts",
+                    "lineNumber": 302,
+                    "lineContent": "content: buildInlineDiffSegments(del, add, options),",
+                    "title": "Create inline diff segments",
+                    "description": "Generates word-level diffs for successfully paired lines"
+                }
+            ],
+            
+            "traceGuide": "# Motivation\n\nWhen displaying Git diffs, a simple line-by-line view shows deletions and insertions as separate lines, even when they represent modifications to the same line. For example, changing `const oldName = 5` to `const newName = 5` would appear as two separate lines (one red deletion, one green insertion) rather than a single line showing the inline change from `old` to `new`.\n\nThe **intelligent line pairing algorithm** solves this by detecting when a deleted line and an inserted line are actually the same line being modified, then merging them into a single line with **inline word-level highlighting** [3f]. This dramatically improves diff readability by showing what actually changed within a line.\n\n# Details\n\n## Pairing Strategy\n\nThe algorithm operates in three phases [3a]:\n\n1. **Index building**: Separates all changes into insert and delete indices for efficient lookup\n2. **Pairing**: For each deletion, finds the best matching insertion within a configurable distance threshold (default 30 lines) [3b]\n3. **Emission**: Outputs merged lines for successful pairs, separate lines for unpaired changes [3e]\n\n## Similarity Matching\n\nThe core matching logic [3c] uses `diffWords()` to calculate a **change ratio** - the proportion of characters that differ between two lines. A deletion and insertion are paired only if their change ratio is below `maxChangeRatio` (default 0.45, or 45%) [3d]. This prevents merging lines that are too different, like completely unrelated import statements.\n\n## Distance Constraints\n\nPairs are only considered if the delete and insert lines are within `maxDiffDistance` of each other. This prevents incorrect pairings when unrelated changes happen far apart in the file. The algorithm also tracks unpaired deletions to maintain correct ordering when some deletes can't be paired.\n\n## Inline Diff Generation\n\nSuccessfully paired lines are passed to `buildInlineDiffSegments()` [3f], which creates **word-level and character-level diffs**. It first uses `diffWords()` to identify changed words, then applies `diffChars()` for small edits (default \u22644 characters) to show precise character-by-character changes. This produces the fine-grained highlighting that makes merged lines easy to read.\n\n## Fallback Behavior\n\nUnpaired changes are emitted as normal separate deletion and insertion lines, ensuring no information is lost when lines are too dissimilar or too far apart to merge meaningfully."
+        },
+        {
+            "id": "4",
+            "title": "Inline Diff Segment Generation",
+            "description": "Segment building system in parse.ts - creates fine-grained word and character-level diffs for merged lines",
+            "traceTextDiagram": "[Excluded for brevity]",
+            "locations": ["Excluded for brevity"],
+            "traceGuide": "[Excluded for brevity]"
+        },
+        {
+            "id": "5",
+            "title": "Word-Diff Format Parsing",
+            "description": "Specialized parser in parse-word-diff.ts - extracts inline edits from {+ +} and [- -] markers in word-diff format",
+            "traceTextDiagram": "[Excluded for brevity]",
+            "locations": ["Excluded for brevity"],
+            "traceGuide": "[Excluded for brevity]"
+        },
+        {
+            "id": "6",
+            "title": "UI Rendering Pipeline",
+            "description": "React rendering system in index.tsx - transforms parsed data into syntax-highlighted table rows with visual diff indicators",
+            "traceTextDiagram": "[Excluded for brevity]",
+            "locations": ["Excluded for brevity"],
+            "traceGuide": "[Excluded for brevity]"
+        }
+    ]
+    
+}

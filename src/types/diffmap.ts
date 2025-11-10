@@ -10,6 +10,7 @@ export enum ChangeType {
   UNCHANGED = 'unchanged'
 }
 
+// Old schema types (kept for backward compatibility)
 export interface Node {
   text: string;
   code_ptr?: CodePtr;
@@ -22,8 +23,46 @@ export interface Section {
   codemap: Node;
 }
 
+// New schema types
+export interface Metadata {
+  generated_at: string;
+  repo_path: string;
+  base_commit: string;
+  target_commit: string;
+  workspace_name: string;
+  diff_file: string;
+}
+
+export interface Location {
+  id: string;
+  path: string;
+  lineNumber: number;
+  lineContent: string;
+  title: string;
+  description: string;
+}
+
+export interface ParsedTreeNode {
+  text: string;
+  reference: string | null;
+  indent_level: number;
+  children: ParsedTreeNode[];
+}
+
+export interface Trace {
+  id: string;
+  title: string;
+  description: string;
+  locations: Location[];
+  traceTextDiagram: string;
+  traceGuide: string;
+  parsedTree: ParsedTreeNode[];
+}
+
 export interface DiffMap {
-  sections: Section[];
+  title: string;
+  metadata: Metadata;
+  traces: Trace[];
 }
 
 export interface DiffContent {
@@ -34,7 +73,7 @@ export interface DiffContent {
 }
 
 export interface SearchResult {
-  node: Node;
+  node: ParsedTreeNode;
   path: string[];
-  sectionIndex: number;
+  traceIndex: number;
 }

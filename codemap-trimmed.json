@@ -1,0 +1,74 @@
+{
+    "files": [
+        {
+            "path": "ui://registry/blocks/diff-viewer/diff-viewer.tsx",
+            "content": "import { Diff, Hunk } from \"@/registry/ui/diff\";\n\nimport {\n  CollapsibleCard,\n  CollapsibleCardHeader,\n  CollapsibleCardTitle,\n  CollapsibleCardContent,\n} from \"@/registry/ui/collapsible-card\";\n\nimport { parseDiff, ParseOptions } from \"@/registry/ui/diff/utils/parse\";\nimport { parseWordDiff } from \"@/registry/ui/diff/utils/parse-word-diff\";\nimport { toWordDiff } from \"@/registry/ui/diff/utils/to-word-diff\";\n\nexport function DiffViewer({\n  patch,\n  options = {},\n}: {\n  patch: string;\n  options?: Partial<ParseOptions>;\n}) {\n  const [file] = options.wordDiff\n    ? parseWordDiff(toWordDiff(patch), options)\n    : parseDiff(patch, options);\n\n  return (\n    <CollapsibleCard\n      data-section-id=\"diff-viewer\"\n      id=\"diff-viewer\"\n      className=\"my-4 text-[0.8rem] w-full\"\n      defaultOpen\n    >\n      <CollapsibleCardHeader>\n        <CollapsibleCardTitle title={file.newPath}>\n          {file.newPath}\n        </CollapsibleCardTitle>\n      </CollapsibleCardHeader>\n      <CollapsibleCardContent>\n        <Diff fileName=\"file-changes.tsx\" hunks={file.hunks} type={file.type}>\n          {file.hunks.map((hunk) => (\n            <Hunk key={hunk.content} hunk={hunk} />\n          ))}\n        </Diff>\n      </CollapsibleCardContent>\n    </CollapsibleCard>\n  );\n}\n",
+            "extension": ".tsx",
+            "filename": "diff-viewer.tsx"
+        },
+        {
+            "path": "ui://registry/ui/diff/utils/parse.ts",
+            "content": "[Excluded for brevity]",
+            "extension": ".ts",
+            "filename": "parse.ts"
+        }
+    ],
+    "codemap": {
+        "id": "1",
+        "title": "Standard Diff Parsing Flow",
+        "description": "Core parsing system for unified diff format - traces from DiffViewer entry through gitdiff-parser integration to intelligent line merging",
+        "locations": [
+            {
+                "id": "1a",
+                "path": "ui://registry/blocks/diff-viewer/diff-viewer.tsx",
+                "lineNumber": 23,
+                "lineContent": ": parseDiff(patch, options);",
+                "title": "Entry: Standard diff parsing",
+                "description": "DiffViewer calls parseDiff when wordDiff option is false"
+            },
+            {
+                "id": "1b",
+                "path": "ui://registry/ui/diff/utils/parse.ts",
+                "lineNumber": 445,
+                "lineContent": "const files = gitDiffParser.parse(diff);",
+                "title": "External parser integration",
+                "description": "Delegates to gitdiff-parser library to extract file metadata and hunks"
+            },
+            {
+                "id": "1c",
+                "path": "ui://registry/ui/diff/utils/parse.ts",
+                "lineNumber": 449,
+                "lineContent": "hunks: insertSkipBlocks(file.hunks.map((hunk) => parseHunk(hunk, opts))),",
+                "title": "Hunk processing pipeline",
+                "description": "Maps each hunk through parseHunk then adds skip blocks for hidden lines"
+            },
+            {
+                "id": "1d",
+                "path": "ui://registry/ui/diff/utils/parse.ts",
+                "lineNumber": 393,
+                "lineContent": ": mergeAdjacentLines(hunk.changes, options)",
+                "title": "Adjacent line merging",
+                "description": "For maxDiffDistance=1, uses simpler adjacent-only algorithm"
+            },
+            {
+                "id": "1e",
+                "path": "ui://registry/ui/diff/utils/parse.ts",
+                "lineNumber": 394,
+                "lineContent": ": mergeModifiedLines(hunk.changes, options),",
+                "title": "Advanced line merging",
+                "description": "For larger distances, uses sophisticated pairing algorithm"
+            },
+            {
+                "id": "1f",
+                "path": "ui://registry/ui/diff/utils/parse.ts",
+                "lineNumber": 173,
+                "lineContent": "content: buildInlineDiffSegments(current, next, options),",
+                "title": "Inline diff generation",
+                "description": "Creates word-level diff segments for merged lines"
+            }
+        ],
+        "traceTextDiagram": "Standard Diff Parsing Flow\n\u2514\u2500\u2500 DiffViewer component <-- ui://registry/blocks/diff-viewer/diff-viewer.tsx:14\n    \u251c\u2500\u2500 parseDiff(patch, options) <-- 1a\n    \u2502   \u251c\u2500\u2500 gitDiffParser.parse(diff) <-- 1b\n    \u2502   \u2502   \u2514\u2500\u2500 [returns File[] with hunks]\n    \u2502   \u251c\u2500\u2500 file.hunks.map(parseHunk) <-- 1c\n    \u2502   \u2502   \u2514\u2500\u2500 parseHunk(hunk, opts) <-- ui://registry/ui/diff/utils/parse.ts:386\n    \u2502   \u2502       \u251c\u2500\u2500 if maxDiffDistance === 1 <-- ui://registry/ui/diff/utils/parse.ts:392\n    \u2502   \u2502       \u2502   \u2514\u2500\u2500 mergeAdjacentLines() <-- 1d\n    \u2502   \u2502       \u2502       \u2514\u2500\u2500 isSimilarEnough check <-- ui://registry/ui/diff/utils/parse.ts:165\n    \u2502   \u2502       \u2502           \u2514\u2500\u2500 buildInlineDiffSegments() <-- 1f\n    \u2502   \u2502       \u2502               \u2514\u2500\u2500 diffWords + diffChars\n    \u2502   \u2502       \u2514\u2500\u2500 else\n    \u2502   \u2502           \u2514\u2500\u2500 mergeModifiedLines() <-- 1e\n    \u2502   \u2502               \u251c\u2500\u2500 buildChangeIndices() <-- ui://registry/ui/diff/utils/parse.ts:186\n    \u2502   \u2502               \u251c\u2500\u2500 buildInitialPairs() <-- ui://registry/ui/diff/utils/parse.ts:236\n    \u2502   \u2502               \u2502   \u2514\u2500\u2500 findBestInsertForDelete() <-- ui://registry/ui/diff/utils/parse.ts:200\n    \u2502   \u2502               \u2502       \u2514\u2500\u2500 calculateChangeRatio() <-- ui://registry/ui/diff/utils/parse.ts:223\n    \u2502   \u2502               \u2514\u2500\u2500 emitLines() <-- ui://registry/ui/diff/utils/parse.ts:306\n    \u2502   \u2502                   \u2514\u2500\u2500 emitModified() <-- ui://registry/ui/diff/utils/parse.ts:291\n    \u2502   \u2502                       \u2514\u2500\u2500 buildInlineDiffSegments() <-- 1f\n    \u2502   \u2514\u2500\u2500 insertSkipBlocks(hunks) <-- ui://registry/ui/diff/utils/parse.ts:410\n    \u2502       \u2514\u2500\u2500 [adds skip blocks between hunks]\n    \u2514\u2500\u2500 returns File[] with merged lines",
+        "traceGuide": "# Motivation\n\nWhen displaying Git diffs in a UI, raw unified diff format shows deletions and insertions as separate lines, even when they represent modifications to the same line. This creates visual clutter and makes it harder to see **what actually changed**. The standard diff parsing flow solves this by intelligently **merging adjacent delete/insert pairs** into single lines with inline word-level highlighting, similar to GitHub's diff view.\n\nFor example, instead of showing:\n```\n- const oldName = \"value\";\n+ const newName = \"value\";\n```\n\nThe parser merges these into one line and highlights only the changed word: `oldName` \u2192 `newName`.\n\n# Details\n\n## Entry Point\n\nThe `DiffViewer` component receives a patch string and calls `parseDiff()` [1a] to transform it into a structured format suitable for rendering.\n\n## External Parser Integration\n\n`parseDiff()` delegates to the **gitdiff-parser** library [1b] to handle the heavy lifting of extracting file metadata (paths, revisions, modes) and splitting the patch into hunks. This returns an array of `File` objects with raw `changes` arrays.\n\n## Intelligent Line Merging\n\nThe core innovation happens in `parseHunk()` [1c], which processes each hunk's changes. When `mergeModifiedLines` is enabled (the default), the parser uses one of two algorithms:\n\n- **Adjacent-only** [1d]: For `maxDiffDistance=1`, uses the simpler `mergeAdjacentLines()` which only pairs consecutive delete/insert lines\n- **Distance-based** [1e]: For larger distances (default 30 lines), uses `mergeModifiedLines()` which can pair deletes and inserts that are up to N lines apart\n\nThe distance-based algorithm works by:\n1. Building indices of all insert and delete positions\n2. Finding the **best matching insert** for each delete based on content similarity\n3. Using `calculateChangeRatio()` to measure similarity via word-level diffing\n4. Rejecting pairs where more than 45% of content changed (configurable via `maxChangeRatio`)\n\n## Inline Diff Generation\n\nWhen two lines are successfully paired, `buildInlineDiffSegments()` [1f] creates fine-grained highlighting:\n- Uses `diffWords()` to find word-level changes\n- For small edits (\u22644 characters by default), applies `diffChars()` for character-level precision\n- Returns an array of segments, each marked as \"insert\", \"delete\", or \"normal\"\n\n## Skip Blocks\n\nFinally, `insertSkipBlocks()` adds visual separators between hunks that aren't adjacent in the original file, showing \"X lines hidden\" indicators in the UI.\n\nThe result is a `File[]` array where each file contains hunks with intelligently merged lines, ready for the rendering pipeline to display with syntax highlighting."
+    }
+
+}

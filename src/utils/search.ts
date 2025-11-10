@@ -1,38 +1,37 @@
-import { Node, Section, SearchResult, ChangeType } from '../types/diffmap';
+import { ParsedTreeNode, Trace, SearchResult } from '../types/diffmap';
 
 export function searchNodes(
-  sections: Section[],
-  query: string,
-  filterType?: ChangeType
+  traces: Trace[],
+  query: string
 ): SearchResult[] {
-  if (!query && !filterType) return [];
+  if (!query) return [];
 
   const results: SearchResult[] = [];
   const lowerQuery = query.toLowerCase();
 
-  sections.forEach((section, sectionIndex) => {
-    const traverse = (node: Node, path: string[] = []) => {
+  traces.forEach((trace, traceIndex) => {
+    const traverse = (node: ParsedTreeNode, path: string[] = []) => {
       const currentPath = [...path, node.text];
 
       // Check if node matches query
-      const matchesQuery = !query || node.text.toLowerCase().includes(lowerQuery);
-      const matchesFilter = !filterType || node.changeType === filterType;
+      const matchesQuery = node.text.toLowerCase().includes(lowerQuery);
 
-      if (matchesQuery && matchesFilter) {
+      if (matchesQuery) {
         results.push({
           node,
           path: currentPath,
-          sectionIndex
+          traceIndex
         });
       }
 
       // Traverse children
-      if (node.children) {
+      if (node.children && node.children.length > 0) {
         node.children.forEach(child => traverse(child, currentPath));
       }
     };
 
-    traverse(section.codemap);
+    // Search in parsed tree
+    trace.parsedTree.forEach(rootNode => traverse(rootNode));
   });
 
   return results;
