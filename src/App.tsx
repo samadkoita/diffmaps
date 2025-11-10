@@ -174,12 +174,22 @@ function App() {
     console.log('Clicked path:', path, 'line:', line);
     console.log('Available paths in fileDiffs:', Array.from(fileDiffs.keys()));
 
+    // Parse path if it's in URI format (workspace://a/file or workspace://b/file)
+    let cleanPath = path;
+    if (path.includes('://')) {
+      const match = path.match(/^[^:]+:\/\/[ab]\/(.+?)(?::\d+(?:-\d+)?)?$/);
+      if (match) {
+        cleanPath = match[1];
+        console.log('Parsed URI path:', path, '→', cleanPath);
+      }
+    }
+
     // Look up the file in the parsed diffs
-    let fileDiff = fileDiffs.get(path);
+    let fileDiff = fileDiffs.get(cleanPath);
 
     // If not found, try without the first directory component (e.g., "nanochat/common.py" -> "common.py")
     if (!fileDiff) {
-      const pathParts = path.split('/');
+      const pathParts = cleanPath.split('/');
       if (pathParts.length > 1) {
         const shorterPath = pathParts.slice(1).join('/');
         fileDiff = fileDiffs.get(shorterPath);
@@ -192,10 +202,10 @@ function App() {
       setDiffLines(extractedLines);
     } else {
       // No diff found for this file
-      console.warn('No diff found for path:', path);
+      console.warn('No diff found for path:', path, '(cleaned to:', cleanPath, ')');
       setDiffLines([{
         type: 'info',
-        content: `Diff not available for this file. Path searched: ${path}`
+        content: `Diff not available for this file. Path searched: ${cleanPath}`
       }]);
     }
   };

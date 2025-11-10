@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub Iframe Test</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #0d1117;
+            color: #c9d1d9;
+        }
+        h1 {
+            font-size: 18px;
+            margin-bottom: 20px;
+        }
+        .container {
+            display: flex;
+            gap: 20px;
+            height: calc(100vh - 100px);
+        }
+        .sidebar {
+            width: 300px;
+            background: #161b22;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-y: auto;
+        }
+        .iframe-container {
+            flex: 1;
+            border: 2px solid #30363d;
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+        }
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        .error-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(13, 17, 23, 0.95);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            padding: 20px;
+            text-align: center;
+        }
+        .error-overlay.show {
+            display: flex;
+        }
+        button {
+            background: #238636;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 14px;
+        }
+        button:hover {
+            background: #2ea043;
+        }
+        .status {
+            padding: 10px;
+            background: #1c2128;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            font-size: 13px;
+        }
+        .success { color: #3fb950; }
+        .error { color: #f85149; }
+    </style>
+</head>
+<body>
+    <h1>GitHub Iframe Embedding Test</h1>
+
+    <div class="container">
+        <div class="sidebar">
+            <div class="status" id="status">Click a button to test iframe loading...</div>
+
+            <h3 style="margin-top: 20px; font-size: 14px;">Test URLs:</h3>
+            <button onclick="loadUrl('https://github.com/karpathy/nanochat/commit/8892470f2975d80e6ef8c2f25d72d890beb50398')">
+                Load Commit Diff
+            </button>
+            <button onclick="loadUrl('https://github.com/karpathy/nanochat')">
+                Load Repo Home
+            </button>
+            <button onclick="loadUrl('https://github.com/karpathy/nanochat/pulls')">
+                Load PRs Page
+            </button>
+
+            <h3 style="margin-top: 30px; font-size: 14px;">Navigate to Line:</h3>
+            <button onclick="navigateToLine('#diff-e727e4bdf3657fd1d798edcd6b099d6e092f8573d79ec97f72c50ba880bf625')">
+                Jump to File Diff
+            </button>
+        </div>
+
+        <div class="iframe-container">
+            <iframe id="github-iframe" src="about:blank"></iframe>
+            <div class="error-overlay" id="error-overlay">
+                <h2>❌ Iframe Blocked</h2>
+                <p>GitHub's X-Frame-Options header prevents iframe embedding.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const iframe = document.getElementById('github-iframe');
+        const status = document.getElementById('status');
+        const errorOverlay = document.getElementById('error-overlay');
+        let currentUrl = '';
+
+        function loadUrl(url) {
+            currentUrl = url;
+            status.innerHTML = `<span style="color: #58a6ff;">Loading: ${url}</span>`;
+            errorOverlay.classList.remove('show');
+
+            iframe.src = url;
+
+            // Set timeout to check if iframe loaded
+            setTimeout(checkIframeLoaded, 3000);
+        }
+
+        function navigateToLine(anchor) {
+            if (currentUrl) {
+                const newUrl = currentUrl + anchor;
+                iframe.src = newUrl;
+                status.innerHTML = `<span style="color: #58a6ff;">Navigating to: ${anchor}</span>`;
+            } else {
+                status.innerHTML = `<span class="error">Load a URL first!</span>`;
+            }
+        }
+
+        function checkIframeLoaded() {
+            try {
+                // Try to access iframe content
+                const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+
+                if (iframeDoc.body) {
+                    status.innerHTML = `<span class="success">✓ Iframe loaded successfully!</span>`;
+                } else {
+                    status.innerHTML = `<span class="error">✗ Iframe failed to load (X-Frame-Options blocked)</span>`;
+                    errorOverlay.classList.show('show');
+                }
+            } catch (e) {
+                // Cross-origin error means iframe loaded but we can't access it
+                // This is actually good - it means it's not blocked!
+                status.innerHTML = `<span class="success">✓ Iframe appears to be loading (cross-origin, which is expected)</span>`;
+            }
+        }
+
+        // Listen for iframe load events
+        iframe.addEventListener('load', function() {
+            try {
+                const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+                status.innerHTML = `<span class="success">✓ Iframe loaded event fired</span>`;
+            } catch (e) {
+                status.innerHTML = `<span class="success">✓ Iframe loaded (cross-origin restrictions apply)</span>`;
+            }
+        });
+
+        iframe.addEventListener('error', function() {
+            status.innerHTML = `<span class="error">✗ Iframe failed to load</span>`;
+            errorOverlay.classList.add('show');
+        });
+    </script>
+</body>
+</html>

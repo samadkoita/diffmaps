@@ -1,0 +1,569 @@
+{
+  "title": "Diffmap",
+  "metadata": {
+    "generated_at": "2025-11-09T20:11:38.650592",
+    "repo_path": "repo/nanochat",
+    "base_commit": "81597cd616900191bd0f30f8edd2b9cff2f674f3",
+    "target_commit": "8892470f2975d80e6ef8c2f25d72d890beb50398",
+    "workspace_name": "nanochat",
+    "diff_file": "diff_nanochat_20251109_201138.patch"
+  },
+  "traces": [
+    {
+      "id": "1",
+      "title": "Adding SpellingBee Tasks: Letter Counting and Spelling Training",
+      "description": "Introduces two new synthetic tasks (SpellingBee for letter counting, SimpleSpelling for basic spelling) to improve small model capabilities in character-level reasoning. Enhances the calculator tool to support string operations, adds file download utilities with distributed-training-safe locking, and integrates the tasks into SFT, midtraining, and evaluation pipelines.",
+      "locations": [
+        {
+          "id": "1a",
+          "path": "nanochat://b/tasks/spellingbee.py",
+          "lineNumber": 113,
+          "lineContent": "class SpellingBee(Task):",
+          "title": "SpellingBee Task Class Definition",
+          "description": "Main task class that generates synthetic letter-counting problems. Downloads 370K word list, creates examples with multilingual templates, combines manual counting with Python verification."
+        },
+        {
+          "id": "1b",
+          "path": "nanochat://b/tasks/spellingbee.py",
+          "lineNumber": 121,
+          "lineContent": "word_list_path = download_file_with_lock(WORD_LIST_URL, filename)",
+          "title": "Word List Download with Lock",
+          "description": "Downloads English word list using the new distributed-safe download utility to prevent race conditions in multi-GPU training."
+        },
+        {
+          "id": "1c",
+          "path": "nanochat://b/tasks/spellingbee.py",
+          "lineNumber": 146,
+          "lineContent": "template = rng.choice(USER_MSG_TEMPLATES)",
+          "title": "Data Augmentation via Templates",
+          "description": "Randomly selects from 50+ multilingual user message templates (English, Spanish, Chinese, Korean, French, German, Japanese) with variations in casing and punctuation."
+        },
+        {
+          "id": "1d",
+          "path": "nanochat://b/tasks/spellingbee.py",
+          "lineNumber": 162,
+          "lineContent": "manual_text = f\"\"\"We are asked to find the number '{letter}' in the word '{word}'. Let me try a manual approach first.",
+          "title": "Manual Counting Demonstration",
+          "description": "Generates step-by-step manual letter counting showing the model how to spell the word and count occurrences position by position."
+        },
+        {
+          "id": "1e",
+          "path": "nanochat://b/tasks/spellingbee.py",
+          "lineNumber": 188,
+          "lineContent": "python_expr = f\"'{word}'.count('{letter}')\"",
+          "title": "Python Verification Step",
+          "description": "Creates a Python tool call using string.count() to verify the manual count, teaching the model to combine reasoning with tool use."
+        },
+        {
+          "id": "1f",
+          "path": "nanochat://b/nanochat/common.py",
+          "lineNumber": 61,
+          "lineContent": "def download_file_with_lock(url, filename):",
+          "title": "Distributed-Safe File Download",
+          "description": "New utility function that uses fcntl file locking to safely download files when multiple training ranks run concurrently, preventing race conditions."
+        },
+        {
+          "id": "1g",
+          "path": "nanochat://b/nanochat/common.py",
+          "lineNumber": 77,
+          "lineContent": "fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)",
+          "title": "Exclusive Lock Acquisition",
+          "description": "Acquires exclusive lock so only one rank downloads while others block. After download completes, all ranks can proceed with the cached file."
+        },
+        {
+          "id": "1h",
+          "path": "nanochat://b/nanochat/engine.py",
+          "lineNumber": 55,
+          "lineContent": "if all([x in \"0123456789*+-/.() \" for x in expr]):",
+          "title": "Enhanced Calculator: Math vs String Detection",
+          "description": "Enhanced use_calculator now branches: if pure numeric, evaluate as math; otherwise check if it's a safe string operation like .count()."
+        },
+        {
+          "id": "1i",
+          "path": "nanochat://b/nanochat/engine.py",
+          "lineNumber": 67,
+          "lineContent": "dangerous_patterns = ['__', 'import', 'exec', 'eval', 'compile', 'open', 'file',",
+          "title": "Security: Dangerous Pattern Filtering",
+          "description": "Comprehensive blacklist of dangerous Python patterns to prevent code injection attacks through string expressions."
+        },
+        {
+          "id": "1j",
+          "path": "nanochat://b/nanochat/engine.py",
+          "lineNumber": 75,
+          "lineContent": "if '.count(' not in expr:",
+          "title": "Whitelist String Operations",
+          "description": "Currently only allows .count() method for string operations. Designed to be expandable for other safe methods in future."
+        },
+        {
+          "id": "1k",
+          "path": "nanochat://b/scripts/chat_sft.py",
+          "lineNumber": 90,
+          "lineContent": "SimpleSpelling(size=300, split=\"train\"), # 300 rows of Simple Spelling",
+          "title": "SFT Integration: SimpleSpelling",
+          "description": "Adds 300 simple spelling examples to supervised fine-tuning, teaching basic character-level word decomposition."
+        },
+        {
+          "id": "1l",
+          "path": "nanochat://b/scripts/mid_train.py",
+          "lineNumber": 104,
+          "lineContent": "SimpleSpelling(size=200000, split=\"train\"), # 200K rows",
+          "title": "Midtraining Integration: Heavy Spelling Focus",
+          "description": "Adds 200K SimpleSpelling + 80K SpellingBee examples to midtraining, heavily over-representing this skill to help small models learn character-level reasoning."
+        }
+      ],
+      "traceTextDiagram": "SpellingBee Task Implementation Flow\n└── Task Creation & Initialization\n    ├── SpellingBee.__init__() <-- 1a\n    │   ├── download_file_with_lock(WORD_LIST_URL) <-- 1b\n    │   │   ├── Check if file exists <-- nanochat://a/nanochat/common.py:70\n    │   │   ├── Open lock file <-- nanochat://a/nanochat/common.py:73\n    │   │   ├── fcntl.flock(LOCK_EX) [Block until lock acquired] <-- 1g\n    │   │   ├── Double-check file exists <-- nanochat://a/nanochat/common.py:79\n    │   │   ├── urllib.request.urlopen(url) <-- nanochat://a/nanochat/common.py:83\n    │   │   ├── Write content to file <-- nanochat://a/nanochat/common.py:86\n    │   │   └── Clean up lock file <-- nanochat://a/nanochat/common.py:92\n    │   └── Load 370K words into memory <-- nanochat://a/nanochat/common.py:122\n    └── Example Generation Flow\n        ├── get_example(index) <-- nanochat://b/tasks/spellingbee.py:133\n        │   ├── Pick random word & letter <-- nanochat://b/tasks/spellingbee.py:138\n        │   ├── Select template from 50+ variations <-- 1c\n        │   │   └── Apply augmentations (lowercase, quotes) <-- nanochat://b/tasks/spellingbee.py:148\n        │   ├── Build assistant response parts\n        │   │   ├── Part 1: Manual counting approach <-- 1d\n        │   │   │   ├── Spell word as comma-separated letters <-- nanochat://b/tasks/spellingbee.py:161\n        │   │   │   └── Loop through chars, track count <-- nanochat://b/tasks/spellingbee.py:174\n        │   │   ├── Part 2: Transition text <-- nanochat://b/tasks/spellingbee.py:186\n        │   │   ├── Part 3: Python tool call <-- 1e\n        │   │   │   └── Generate: \"'{word}'.count('{letter}')\" <-- nanochat://b/tasks/spellingbee.py:188\n        │   │   ├── Part 4: Python output <-- nanochat://b/tasks/spellingbee.py:191\n        │   │   └── Part 5: Final answer with #### marker <-- nanochat://b/tasks/spellingbee.py:193\n        │   └── Return conversation dict <-- nanochat://b/tasks/spellingbee.py:200\n        └── evaluate(conversation, response) <-- nanochat://b/tasks/spellingbee.py:205\n            ├── Extract ground truth from #### <-- nanochat://b/tasks/spellingbee.py:218\n            ├── Extract prediction from #### <-- nanochat://b/tasks/spellingbee.py:219\n            └── Compare numbers <-- nanochat://b/tasks/spellingbee.py:221\n\nCalculator Enhancement for String Operations\n└── use_calculator(expr) <-- nanochat://b/nanochat/engine.py:46\n    ├── Remove commas from numbers <-- nanochat://b/nanochat/engine.py:52\n    ├── Branch 1: Pure math expressions <-- 1h\n    │   ├── Check all chars in \"0123456789*+-/.() \" <-- nanochat://b/nanochat/engine.py:55\n    │   ├── Disallow ** operator <-- nanochat://b/nanochat/engine.py:56\n    │   └── eval_with_timeout(expr) <-- nanochat://b/nanochat/engine.py:58\n    └── Branch 2: String operations <-- nanochat://b/nanochat/engine.py:60\n        ├── Check allowed chars (letters, digits, quotes, parens) <-- nanochat://b/nanochat/engine.py:62\n        ├── Dangerous pattern filter <-- 1i\n        │   └── Block: __, import, exec, eval, compile, open, file, etc. <-- nanochat://b/nanochat/engine.py:71\n        ├── Whitelist .count() only <-- 1j\n        └── eval_with_timeout(expr) with 3s timeout <-- nanochat://b/nanochat/engine.py:79\n\nTraining Integration\n├── SFT Training (scripts/chat_sft.py)\n│   ├── TaskMixture composition\n│   │   ├── 2.3K ARC examples <-- nanochat://a/scripts/chat_sft.py:85\n│   │   ├── 1.1K MMLU examples <-- nanochat://a/scripts/chat_sft.py:86\n│   │   ├── 8K GSM8K math examples <-- nanochat://a/scripts/chat_sft.py:87\n│   │   ├── 10K SmolTalk conversations <-- nanochat://a/scripts/chat_sft.py:88\n│   │   ├── 1K identity conversations <-- nanochat://a/scripts/chat_sft.py:89\n│   │   ├── 300 SimpleSpelling examples <-- 1k\n│   │   └── 300 SpellingBee examples <-- nanochat://b/scripts/chat_sft.py:91\n│   └── Total: 23K examples <-- nanochat://b/scripts/chat_sft.py:92\n├── Midtraining (scripts/mid_train.py)\n│   ├── TaskMixture composition\n│   │   ├── 460K FineWeb-Edu documents <-- nanochat://a/scripts/mid_train.py:100\n│   │   ├── 100K MMLU examples <-- nanochat://a/scripts/mid_train.py:101\n│   │   ├── 8K GSM8K examples <-- nanochat://a/scripts/mid_train.py:102\n│   │   ├── 2K identity conversations <-- nanochat://a/scripts/mid_train.py:103\n│   │   ├── 200K SimpleSpelling examples [Heavy oversampling] <-- 1l\n│   │   └── 80K SpellingBee examples <-- nanochat://b/scripts/mid_train.py:105\n│   └── Total: 848K examples (280K increase) <-- nanochat://b/scripts/mid_train.py:106\n└── Evaluation (scripts/chat_eval.py)\n    ├── Task registry lookup\n    │   ├── 'ARC-Easy' → ARC task <-- nanochat://a/scripts/chat_eval.py:166\n    │   ├── 'MMLU' → MMLU task <-- nanochat://a/scripts/chat_eval.py:165\n    │   ├── 'GSM8K' → GSM8K task <-- nanochat://a/scripts/chat_eval.py:168\n    │   └── 'SpellingBee' → SpellingBee(size=256, split=\"test\") <-- nanochat://b/scripts/chat_eval.py:169\n    └── Baseline accuracy: 0.0 (open-ended task) <-- nanochat://b/scripts/chat_eval.py:216",
+      "traceGuide": "# Trace Guide: SpellingBee Tasks Integration\n\nThis PR introduces a sophisticated approach to teaching small language models character-level reasoning through two complementary synthetic tasks.\n\n## Overview\n\nThe change addresses a known weakness in smaller LLMs: they struggle with character-level operations because they process text as semantic tokens rather than individual characters. Larger models eventually learn the token-to-character mapping naturally, but small models need explicit training.\n\n## Architecture\n\n### 1. New Task Module: SpellingBee [1a]\n\nThe `SpellingBee` class generates synthetic training examples that ask \"how many [letter] are in [word]?\" The task teaches a hybrid reasoning approach:\n\n**Example Output:**\n```\nUser: How many r are in strawberry?\nAssistant: \nWe are asked to find the number 'r' in the word 'strawberry'. Let me try a manual approach first.\n\nFirst spell the word out:\nstrawberry: s,t,r,a,w,b,e,r,r,y\n\nThen count the occurrences of 'r':\n1:s\n2:t\n3:r hit! count=1\n4:a\n5:w\n6:b\n7:e\n8:r hit! count=2\n9:r hit! count=3\n10:y\n\nThis gives us 3.\n\nLet me double check this using Python:\n\n<<'strawberry'.count('r')=3>>\n\nPython gives us 3.\n\nMy final answer is:\n\n#### 3\n```\n\n### 2. Distributed-Safe File Download [1b, 1f, 1g]\n\nThe task needs a 370K word list from GitHub. In distributed training, multiple GPU ranks initialize simultaneously, creating a race condition. The solution:\n\n1. **Check if file exists** - Fast path for cached downloads\n2. **Acquire exclusive lock** [1g] - Use `fcntl.flock()` to ensure only one rank downloads\n3. **Double-check after lock** - Another rank may have downloaded while we waited\n4. **Download and write** - Only if still needed\n5. **Clean up lock file** - Best effort cleanup\n\nThis pattern is critical for multi-GPU training where all ranks need the same resource file.\n\n### 3. Data Augmentation Strategy [1c]\n\nThe task uses 50+ user message templates across 7 languages (English, Spanish, Chinese, Korean, French, German, Japanese):\n- \"How many r are in strawberry\"\n- \"¿Cuántas r hay en strawberry?\"\n- \"strawberry中有多少个r\"\n- etc.\n\nAdditional augmentations:\n- 30% chance to lowercase the entire prompt\n- Random quoting of letter and word (none, single, or double quotes)\n- 50% chance to add a question mark\n\nThis teaches the model to handle diverse user input styles.\n\n### 4. Manual + Tool Use Pattern [1d, 1e]\n\nThe generated response always follows this structure:\n1. **Manual approach** [1d]: Spell the word, count letter by letter\n2. **Tool verification** [1e]: Use Python's `.count()` to double-check\n3. **Final answer**: Present both results with #### marker (GSM8K format)\n\nThis pattern teaches the model a valuable problem-solving instinct: do it manually, then verify with tools. RL training can later refine when to trust which approach.\n\n### 5. Calculator Enhancement [1h, 1i, 1j]\n\nThe existing `use_calculator()` only handled pure math. Now it supports string operations:\n\n**Before:**\n```python\nif any([x not in \"0123456789*+-/.() \" for x in expr]):\n    return None  # Reject anything non-numeric\n```\n\n**After:**\n```python\nif all([x in \"0123456789*+-/.() \" for x in expr]):  # [1h]\n    # Pure math path\n    return eval_with_timeout(expr)\n    \n# String operations path\nif not all([x in allowed_chars for x in expr]):\n    return None\n    \n# Security: block dangerous patterns [1i]\nif any(pattern in expr_lower for pattern in dangerous_patterns):\n    return None\n    \n# Whitelist only .count() for now [1j]\nif '.count(' not in expr:\n    return None\n    \nreturn eval_with_timeout(expr)\n```\n\nThis careful expansion maintains security while enabling new capabilities.\n\n### 6. Training Integration Strategy\n\n**SFT (Supervised Fine-Tuning)** [1k]:\n- Adds 600 total examples (300 SimpleSpelling + 300 SpellingBee)\n- Small addition to 23K example dataset\n- Introduces the capability without overwhelming other skills\n\n**Midtraining** [1l, 1m]:\n- Adds 280K examples (200K SimpleSpelling + 80K SpellingBee)  \n- Massive over-representation (33% of 848K total dataset)\n- This is where the real learning happens\n- SimpleSpelling:SpellingBee ratio is 2.5:1, focusing on the foundational skill\n\n**Evaluation**:\n- Adds SpellingBee to eval task list with 256 test examples\n- Baseline accuracy: 0.0 (open-ended generative task)\n\n### 7. SimpleSpelling Task\n\nA simpler companion task that just asks the model to spell words:\n```\nUser: Spell the word: apple\nAssistant: apple: a,p,p,l,e\n```\n\nThis is the \"foundational sub-skill\" that makes SpellingBee possible. The heavy oversampling in midtraining (200K examples) ensures small models learn the token-to-character mapping.\n\n## Design Rationale\n\nThe PR demonstrates several sophisticated ML engineering principles:\n\n1. **Task Decomposition**: Break hard task (letter counting) into components (spelling + counting)\n2. **Curriculum Learning**: Train simple skill first (spelling), then complex skill (counting)\n3. **Tool Use Training**: Teach model to combine reasoning with computation\n4. **Synthetic Data at Scale**: Generate unlimited training data with heavy augmentation\n5. **Midtraining Strategy**: Use domain-specific pretraining to inject capabilities\n6. **Multi-level Integration**: Different quantities at different training stages\n\n## Security Considerations\n\nThe calculator enhancement [1i] includes comprehensive security:\n- Blocks `__` (dunder methods for introspection)\n- Blocks `import`, `exec`, `eval`, `compile` (code execution)\n- Blocks `open`, `file` (file system access)\n- Blocks `input`, `raw_input` (user input)\n- Blocks `globals`, `locals`, `vars`, `dir` (namespace access)\n- Blocks `getattr`, `setattr`, `delattr`, `hasattr` (attribute manipulation)\n\nThis prevents prompt injection attacks while allowing safe string operations.\n\n## Future Directions\n\nComments in the code hint at future improvements:\n- Add intentional errors for the model to catch and correct (line 170-172)\n- Expand beyond `.count()` to other safe string methods (line 74)\n- Use RL to refine when to trust manual vs tool results",
+      "parsedTree": [
+        {
+          "text": "SpellingBee Task Implementation Flow",
+          "reference": null,
+          "indent_level": 0,
+          "children": [
+            {
+              "text": "Task Creation & Initialization",
+              "reference": null,
+              "indent_level": 4,
+              "children": [
+                {
+                  "text": "SpellingBee.__init__()",
+                  "reference": "1a",
+                  "indent_level": 8,
+                  "children": [
+                    {
+                      "text": "download_file_with_lock(WORD_LIST_URL)",
+                      "reference": "1b",
+                      "indent_level": 12,
+                      "children": [
+                        {
+                          "text": "Check if file exists",
+                          "reference": "nanochat://a/nanochat/common.py:70",
+                          "indent_level": 16,
+                          "children": []
+                        },
+                        {
+                          "text": "Open lock file",
+                          "reference": "nanochat://a/nanochat/common.py:73",
+                          "indent_level": 16,
+                          "children": []
+                        },
+                        {
+                          "text": "fcntl.flock(LOCK_EX) [Block until lock acquired]",
+                          "reference": "1g",
+                          "indent_level": 16,
+                          "children": []
+                        },
+                        {
+                          "text": "Double-check file exists",
+                          "reference": "nanochat://a/nanochat/common.py:79",
+                          "indent_level": 16,
+                          "children": []
+                        },
+                        {
+                          "text": "urllib.request.urlopen(url)",
+                          "reference": "nanochat://a/nanochat/common.py:83",
+                          "indent_level": 16,
+                          "children": []
+                        },
+                        {
+                          "text": "Write content to file",
+                          "reference": "nanochat://a/nanochat/common.py:86",
+                          "indent_level": 16,
+                          "children": []
+                        },
+                        {
+                          "text": "Clean up lock file",
+                          "reference": "nanochat://a/nanochat/common.py:92",
+                          "indent_level": 16,
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "text": "Load 370K words into memory",
+                      "reference": "nanochat://a/nanochat/common.py:122",
+                      "indent_level": 12,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "text": "Example Generation Flow",
+                  "reference": null,
+                  "indent_level": 8,
+                  "children": [
+                    {
+                      "text": "get_example(index)",
+                      "reference": "nanochat://b/tasks/spellingbee.py:133",
+                      "indent_level": 12,
+                      "children": [
+                        {
+                          "text": "Pick random word & letter",
+                          "reference": "nanochat://b/tasks/spellingbee.py:138",
+                          "indent_level": 16,
+                          "children": []
+                        },
+                        {
+                          "text": "Select template from 50+ variations",
+                          "reference": "1c",
+                          "indent_level": 16,
+                          "children": [
+                            {
+                              "text": "Apply augmentations (lowercase, quotes)",
+                              "reference": "nanochat://b/tasks/spellingbee.py:148",
+                              "indent_level": 20,
+                              "children": []
+                            }
+                          ]
+                        },
+                        {
+                          "text": "Build assistant response parts",
+                          "reference": null,
+                          "indent_level": 16,
+                          "children": [
+                            {
+                              "text": "Part 1: Manual counting approach",
+                              "reference": "1d",
+                              "indent_level": 20,
+                              "children": [
+                                {
+                                  "text": "Spell word as comma-separated letters",
+                                  "reference": "nanochat://b/tasks/spellingbee.py:161",
+                                  "indent_level": 24,
+                                  "children": []
+                                },
+                                {
+                                  "text": "Loop through chars, track count",
+                                  "reference": "nanochat://b/tasks/spellingbee.py:174",
+                                  "indent_level": 24,
+                                  "children": []
+                                }
+                              ]
+                            },
+                            {
+                              "text": "Part 2: Transition text",
+                              "reference": "nanochat://b/tasks/spellingbee.py:186",
+                              "indent_level": 20,
+                              "children": []
+                            },
+                            {
+                              "text": "Part 3: Python tool call",
+                              "reference": "1e",
+                              "indent_level": 20,
+                              "children": [
+                                {
+                                  "text": "Generate: \"'{word}'.count('{letter}')\"",
+                                  "reference": "nanochat://b/tasks/spellingbee.py:188",
+                                  "indent_level": 24,
+                                  "children": []
+                                }
+                              ]
+                            },
+                            {
+                              "text": "Part 4: Python output",
+                              "reference": "nanochat://b/tasks/spellingbee.py:191",
+                              "indent_level": 20,
+                              "children": []
+                            },
+                            {
+                              "text": "Part 5: Final answer with #### marker",
+                              "reference": "nanochat://b/tasks/spellingbee.py:193",
+                              "indent_level": 20,
+                              "children": []
+                            }
+                          ]
+                        },
+                        {
+                          "text": "Return conversation dict",
+                          "reference": "nanochat://b/tasks/spellingbee.py:200",
+                          "indent_level": 16,
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "text": "evaluate(conversation, response)",
+                      "reference": "nanochat://b/tasks/spellingbee.py:205",
+                      "indent_level": 12,
+                      "children": [
+                        {
+                          "text": "Extract ground truth from ####",
+                          "reference": "nanochat://b/tasks/spellingbee.py:218",
+                          "indent_level": 16,
+                          "children": []
+                        },
+                        {
+                          "text": "Extract prediction from ####",
+                          "reference": "nanochat://b/tasks/spellingbee.py:219",
+                          "indent_level": 16,
+                          "children": []
+                        },
+                        {
+                          "text": "Compare numbers",
+                          "reference": "nanochat://b/tasks/spellingbee.py:221",
+                          "indent_level": 16,
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Calculator Enhancement for String Operations",
+          "reference": null,
+          "indent_level": 0,
+          "children": [
+            {
+              "text": "use_calculator(expr)",
+              "reference": "nanochat://b/nanochat/engine.py:46",
+              "indent_level": 4,
+              "children": [
+                {
+                  "text": "Remove commas from numbers",
+                  "reference": "nanochat://b/nanochat/engine.py:52",
+                  "indent_level": 8,
+                  "children": []
+                },
+                {
+                  "text": "Branch 1: Pure math expressions",
+                  "reference": "1h",
+                  "indent_level": 8,
+                  "children": [
+                    {
+                      "text": "Check all chars in \"0123456789*+-/.() \"",
+                      "reference": "nanochat://b/nanochat/engine.py:55",
+                      "indent_level": 12,
+                      "children": []
+                    },
+                    {
+                      "text": "Disallow ** operator",
+                      "reference": "nanochat://b/nanochat/engine.py:56",
+                      "indent_level": 12,
+                      "children": []
+                    },
+                    {
+                      "text": "eval_with_timeout(expr)",
+                      "reference": "nanochat://b/nanochat/engine.py:58",
+                      "indent_level": 12,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "text": "Branch 2: String operations",
+                  "reference": "nanochat://b/nanochat/engine.py:60",
+                  "indent_level": 8,
+                  "children": [
+                    {
+                      "text": "Check allowed chars (letters, digits, quotes, parens)",
+                      "reference": "nanochat://b/nanochat/engine.py:62",
+                      "indent_level": 12,
+                      "children": []
+                    },
+                    {
+                      "text": "Dangerous pattern filter",
+                      "reference": "1i",
+                      "indent_level": 12,
+                      "children": [
+                        {
+                          "text": "Block: __, import, exec, eval, compile, open, file, etc.",
+                          "reference": "nanochat://b/nanochat/engine.py:71",
+                          "indent_level": 16,
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "text": "Whitelist .count() only",
+                      "reference": "1j",
+                      "indent_level": 12,
+                      "children": []
+                    },
+                    {
+                      "text": "eval_with_timeout(expr) with 3s timeout",
+                      "reference": "nanochat://b/nanochat/engine.py:79",
+                      "indent_level": 12,
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Training Integration",
+          "reference": null,
+          "indent_level": 0,
+          "children": [
+            {
+              "text": "SFT Training (scripts/chat_sft.py)",
+              "reference": null,
+              "indent_level": 4,
+              "children": [
+                {
+                  "text": "TaskMixture composition",
+                  "reference": null,
+                  "indent_level": 8,
+                  "children": [
+                    {
+                      "text": "2.3K ARC examples",
+                      "reference": "nanochat://a/scripts/chat_sft.py:85",
+                      "indent_level": 12,
+                      "children": []
+                    },
+                    {
+                      "text": "1.1K MMLU examples",
+                      "reference": "nanochat://a/scripts/chat_sft.py:86",
+                      "indent_level": 12,
+                      "children": []
+                    },
+                    {
+                      "text": "8K GSM8K math examples",
+                      "reference": "nanochat://a/scripts/chat_sft.py:87",
+                      "indent_level": 12,
+                      "children": []
+                    },
+                    {
+                      "text": "10K SmolTalk conversations",
+                      "reference": "nanochat://a/scripts/chat_sft.py:88",
+                      "indent_level": 12,
+                      "children": []
+                    },
+                    {
+                      "text": "1K identity conversations",
+                      "reference": "nanochat://a/scripts/chat_sft.py:89",
+                      "indent_level": 12,
+                      "children": []
+                    },
+                    {
+                      "text": "300 SimpleSpelling examples",
+                      "reference": "1k",
+                      "indent_level": 12,
+                      "children": []
+                    },
+                    {
+                      "text": "300 SpellingBee examples",
+                      "reference": "nanochat://b/scripts/chat_sft.py:91",
+                      "indent_level": 12,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "text": "Total: 23K examples",
+                  "reference": "nanochat://b/scripts/chat_sft.py:92",
+                  "indent_level": 8,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "text": "Midtraining (scripts/mid_train.py)",
+              "reference": null,
+              "indent_level": 4,
+              "children": [
+                {
+                  "text": "TaskMixture composition",
+                  "reference": null,
+                  "indent_level": 8,
+                  "children": [
+                    {
+                      "text": "460K FineWeb-Edu documents",
+                      "reference": "nanochat://a/scripts/mid_train.py:100",
+                      "indent_level": 12,
+                      "children": []
+                    },
+                    {
+                      "text": "100K MMLU examples",
+                      "reference": "nanochat://a/scripts/mid_train.py:101",
+                      "indent_level": 12,
+                      "children": []
+                    },
+                    {
+                      "text": "8K GSM8K examples",
+                      "reference": "nanochat://a/scripts/mid_train.py:102",
+                      "indent_level": 12,
+                      "children": []
+                    },
+                    {
+                      "text": "2K identity conversations",
+                      "reference": "nanochat://a/scripts/mid_train.py:103",
+                      "indent_level": 12,
+                      "children": []
+                    },
+                    {
+                      "text": "200K SimpleSpelling examples [Heavy oversampling]",
+                      "reference": "1l",
+                      "indent_level": 12,
+                      "children": []
+                    },
+                    {
+                      "text": "80K SpellingBee examples",
+                      "reference": "nanochat://b/scripts/mid_train.py:105",
+                      "indent_level": 12,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "text": "Total: 848K examples (280K increase)",
+                  "reference": "nanochat://b/scripts/mid_train.py:106",
+                  "indent_level": 8,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "text": "Evaluation (scripts/chat_eval.py)",
+              "reference": null,
+              "indent_level": 4,
+              "children": [
+                {
+                  "text": "Task registry lookup",
+                  "reference": null,
+                  "indent_level": 8,
+                  "children": [
+                    {
+                      "text": "'ARC-Easy' → ARC task",
+                      "reference": "nanochat://a/scripts/chat_eval.py:166",
+                      "indent_level": 12,
+                      "children": []
+                    },
+                    {
+                      "text": "'MMLU' → MMLU task",
+                      "reference": "nanochat://a/scripts/chat_eval.py:165",
+                      "indent_level": 12,
+                      "children": []
+                    },
+                    {
+                      "text": "'GSM8K' → GSM8K task",
+                      "reference": "nanochat://a/scripts/chat_eval.py:168",
+                      "indent_level": 12,
+                      "children": []
+                    },
+                    {
+                      "text": "'SpellingBee' → SpellingBee(size=256, split=\"test\")",
+                      "reference": "nanochat://b/scripts/chat_eval.py:169",
+                      "indent_level": 12,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "text": "Baseline accuracy: 0.0 (open-ended task)",
+                  "reference": "nanochat://b/scripts/chat_eval.py:216",
+                  "indent_level": 8,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

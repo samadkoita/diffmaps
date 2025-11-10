@@ -216,21 +216,19 @@ export function parseFileReference(
   // Check if it's a location ID reference (like "1a")
   const location = locations.find(loc => loc.id === reference);
   if (location) {
-    // Parse the path from the location
-    // Format: "workspace_name://b/tasks/spellingbee.py" -> "tasks/spellingbee.py"
-    // The workspace name can be any string before ://
-    const pathMatch = location.path.match(/^[^:]+:\/\/[ab]\/(.+)/);
-    if (pathMatch) {
-      return {
-        path: pathMatch[1],
-        line: location.lineNumber
-      };
-    }
+    // Return the full path including workspace scheme and a/b prefix
+    // This preserves side information for GitHub navigation
+    // Format: "workspace_name://a/tasks/spellingbee.py" (left/old)
+    //     or: "workspace_name://b/tasks/spellingbee.py" (right/new)
+    return {
+      path: location.path,
+      line: location.lineNumber
+    };
   }
 
   // Otherwise, try to parse as direct file reference
-  // Format: "workspace_name://b/tasks/spellingbee.py:113" -> "tasks/spellingbee.py", 113
-  const match = reference.match(/^[^:]+:\/\/[ab]\/(.+?)(?::(\d+))?$/);
+  // Return full path to preserve a/b prefix
+  const match = reference.match(/^(.+?)(?::(\d+))?$/);
   if (match) {
     return {
       path: match[1],

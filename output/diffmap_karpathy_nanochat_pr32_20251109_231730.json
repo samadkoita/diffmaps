@@ -1,0 +1,304 @@
+{
+  "title": "Diffmap",
+  "metadata": {
+    "generated_at": "2025-11-09T23:17:30.195722",
+    "repo_path": "/Users/samadkoita/diffmaps/repos/nanochat",
+    "base_commit": "dd6ff9a1cc23b38ce69ddc119fb220f9ee96cedd",
+    "target_commit": "f5d35391dbbac72146a01f3a154999dc6a8ef1bd",
+    "workspace_name": "karpathy_nanochat_pr32",
+    "diff_file": "diff_karpathy_nanochat_pr32_20251109_231730.patch"
+  },
+  "traces": [
+    {
+      "id": "1",
+      "title": "Dataset Download: Reversion from pyarrow.fs to Manual Requests Implementation",
+      "description": "This PR reverts the dataset download mechanism from using pyarrow.fs with HuggingFace filesystem URIs to a manual requests-based implementation with explicit retry logic, exponential backoff, and temporary file handling. Key changes at import [1a], BASE_URI→BASE_URL [1b], and download implementation [1c].",
+      "locations": [
+        {
+          "id": "1a",
+          "path": "karpathy_nanochat_pr32://b/nanochat/dataset.py",
+          "lineNumber": 14,
+          "lineContent": "import pyarrow.parquet as pq",
+          "title": "Import change: Remove pyarrow.fs",
+          "description": "Removes 'import pyarrow.fs as fs' (line 14 in a/), keeping only pyarrow.parquet which is needed for reading parquet files, not downloading them."
+        },
+        {
+          "id": "1b",
+          "path": "karpathy_nanochat_pr32://b/nanochat/dataset.py",
+          "lineNumber": 23,
+          "lineContent": "BASE_URL = \"https://huggingface.co/datasets/karpathy/fineweb-edu-100b-shuffle/resolve/main\"",
+          "title": "URI scheme change: hf:// → https://",
+          "description": "Reverts from HuggingFace filesystem URI (hf://datasets/...) back to direct HTTP URL with /resolve/main endpoint for raw file access."
+        },
+        {
+          "id": "1c",
+          "path": "karpathy_nanochat_pr32://b/nanochat/dataset.py",
+          "lineNumber": 72,
+          "lineContent": "    uri = f\"{BASE_URI}/{filename}\"",
+          "title": "Download method: fs.copy_files() call",
+          "description": "The previous implementation used pyarrow.fs.copy_files(uri, filepath) which delegated to huggingface_hub with built-in retry logic (removed in this PR)."
+        },
+        {
+          "id": "1d",
+          "path": "karpathy_nanochat_pr32://b/nanochat/dataset.py",
+          "lineNumber": 78,
+          "lineContent": "            response = requests.get(url, stream=True, timeout=30)",
+          "title": "Manual HTTP download with streaming",
+          "description": "New implementation uses requests library with streaming to download large files chunk-by-chunk, with 30-second timeout per request."
+        },
+        {
+          "id": "1e",
+          "path": "karpathy_nanochat_pr32://b/nanochat/dataset.py",
+          "lineNumber": 102,
+          "lineContent": "                wait_time = 2 ** attempt",
+          "title": "Exponential backoff implementation",
+          "description": "Manual retry logic with exponential backoff: waits 2^attempt seconds (2s, 4s, 8s, 16s) between retry attempts, up to 5 total attempts."
+        },
+        {
+          "id": "1f",
+          "path": "karpathy_nanochat_pr32://b/pyproject.toml",
+          "lineNumber": 13,
+          "lineContent": "    \"pyarrow>=21.0.0\",",
+          "title": "Explicit pyarrow dependency",
+          "description": "Adds explicit pyarrow dependency to project dependencies, ensuring the parquet reading functionality is available."
+        }
+      ],
+      "traceTextDiagram": "Dataset Download Flow: Reversion from pyarrow.fs to Manual Implementation\n\n├── Module imports <-- karpathy_nanochat_pr32://b/nanochat/dataset.py:10\n│   ├── [REMOVED] import pyarrow.fs as fs <-- karpathy_nanochat_pr32://a/nanochat/dataset.py:14\n│   └── [KEPT] import pyarrow.parquet as pq <-- 1a\n│\n├── Configuration constants <-- karpathy_nanochat_pr32://b/nanochat/dataset.py:20\n│   ├── [OLD] BASE_URI = \"hf://datasets/...\" <-- karpathy_nanochat_pr32://a/nanochat/dataset.py:24\n│   └── [NEW] BASE_URL = \"https://huggingface.co/.../resolve/main\" <-- 1b\n│\n└── download_single_file(index) <-- karpathy_nanochat_pr32://b/nanochat/dataset.py:60\n    ├── Check if file exists <-- karpathy_nanochat_pr32://b/nanochat/dataset.py:66\n    │   └── return True if exists\n    │\n    ├── [OLD IMPLEMENTATION - REMOVED]\n    │   ├── Construct hf:// URI <-- 1c\n    │   ├── try: fs.copy_files(uri, filepath) <-- karpathy_nanochat_pr32://a/nanochat/dataset.py:76\n    │   │   └── [Built-in retry via huggingface_hub]\n    │   └── except: print error and return False <-- karpathy_nanochat_pr32://a/nanochat/dataset.py:77\n    │\n    └── [NEW IMPLEMENTATION - ADDED]\n        ├── Construct HTTPS URL <-- karpathy_nanochat_pr32://b/nanochat/dataset.py:71\n        │   └── url = f\"{BASE_URL}/{filename}\"\n        │\n        └── Manual retry loop: 5 attempts <-- karpathy_nanochat_pr32://b/nanochat/dataset.py:76\n            ├── for attempt in range(1, 6):\n            │   ├── try block:\n            │   │   ├── requests.get(url, stream=True, timeout=30) <-- 1d\n            │   │   ├── response.raise_for_status() <-- karpathy_nanochat_pr32://b/nanochat/dataset.py:79\n            │   │   ├── Write to temp file (.tmp suffix) <-- karpathy_nanochat_pr32://b/nanochat/dataset.py:81\n            │   │   │   └── Stream chunks (1MB each) <-- karpathy_nanochat_pr32://b/nanochat/dataset.py:83\n            │   │   ├── os.rename(temp_path, filepath) <-- karpathy_nanochat_pr32://b/nanochat/dataset.py:87\n            │   │   └── return True <-- karpathy_nanochat_pr32://b/nanochat/dataset.py:89\n            │   │\n            │   └── except (RequestException, IOError): <-- karpathy_nanochat_pr32://b/nanochat/dataset.py:91\n            │       ├── Print error with attempt number <-- karpathy_nanochat_pr32://b/nanochat/dataset.py:92\n            │       ├── Cleanup partial files (.tmp and main) <-- karpathy_nanochat_pr32://b/nanochat/dataset.py:94\n            │       └── if attempt < max_attempts:\n            │           ├── wait_time = 2^attempt <-- 1e\n            │           └── time.sleep(wait_time) <-- karpathy_nanochat_pr32://b/nanochat/dataset.py:104\n            │\n            └── return False (all attempts failed) <-- karpathy_nanochat_pr32://b/nanochat/dataset.py:109\n\n├── Dependencies\n│   └── pyproject.toml: Added \"pyarrow>=21.0.0\" <-- 1f",
+      "traceGuide": "# Dataset Download Implementation Reversion\n\nThis PR reverts the dataset download mechanism from a modern `pyarrow.fs`-based approach back to a traditional HTTP-based implementation with manual retry logic.\n\n## Overview\n\nThe change affects how the nanochat system downloads parquet dataset files from HuggingFace. Previously (commit f5d3539), the code used PyArrow's filesystem abstraction with HuggingFace Hub URIs. This PR reverts to the original direct HTTP download approach.\n\n## Key Changes\n\n### 1. Import Simplification [1a]\n\nThe code removes the dependency on `pyarrow.fs`, keeping only `pyarrow.parquet` for reading already-downloaded files. This reduces the surface area of PyArrow usage to just what's strictly needed.\n\n**Before:**\n```python\nimport pyarrow.fs as fs\nimport pyarrow.parquet as pq\n```\n\n**After:**\n```python\nimport pyarrow.parquet as pq\n```\n\n### 2. Configuration: HuggingFace URI → Direct URL [1b]\n\nThe remote data source specification changes from a filesystem URI to a direct HTTPS URL:\n\n**Before (pyarrow.fs approach):**\n```python\nBASE_URI = \"hf://datasets/karpathy/fineweb-edu-100b-shuffle\"\n```\n\n**After (direct HTTP):**\n```python\nBASE_URL = \"https://huggingface.co/datasets/karpathy/fineweb-edu-100b-shuffle/resolve/main\"\n```\n\nThe `hf://` scheme is a PyArrow filesystem protocol that requires `huggingface_hub` integration. The new URL uses the standard `/resolve/main` endpoint for accessing raw files from HuggingFace repositories.\n\n### 3. Download Implementation: From Abstraction to Control\n\n#### Previous Implementation (Simple but Opaque) [1c]\n\nThe pyarrow.fs approach was elegant:\n```python\nuri = f\"{BASE_URI}/{filename}\"\ntry:\n    fs.copy_files(uri, filepath)\nexcept (requests.RequestException, IOError) as e:\n    print(f\"Failed to download {filename}: {e}\")\n    return False\nelse:\n    print(f\"Successfully downloaded {filename}\")\n    return True\n```\n\nThis delegated all complexity to PyArrow, which uses `huggingface_hub` internally with built-in retry logic.\n\n#### New Implementation (Explicit and Controlled)\n\nThe new implementation provides full control over the download process:\n\n**HTTP Streaming [1d]:**\n```python\nresponse = requests.get(url, stream=True, timeout=30)\nresponse.raise_for_status()\n```\n\nStreaming is crucial for large parquet files (can be hundreds of MB). The 30-second timeout applies per chunk, not to the entire download.\n\n**Temporary File Pattern:**\n```python\ntemp_path = filepath + f\".tmp\"\nwith open(temp_path, 'wb') as f:\n    for chunk in response.iter_content(chunk_size=1024 * 1024):  # 1MB chunks\n        if chunk:\n            f.write(chunk)\nos.rename(temp_path, filepath)\n```\n\nThis atomic write pattern prevents partial files from being left in the data directory if downloads are interrupted.\n\n**Exponential Backoff [1e]:**\n```python\nwait_time = 2 ** attempt  # 2s, 4s, 8s, 16s, 32s\ntime.sleep(wait_time)\n```\n\nThe retry logic implements exponential backoff with 5 total attempts. This is a standard pattern for handling transient network failures and rate limiting.\n\n**Error Handling and Cleanup:**\n```python\nfor path in [filepath + f\".tmp\", filepath]:\n    if os.path.exists(path):\n        try:\n            os.remove(path)\n        except:\n            pass\n```\n\nOn failure, both temporary and partial files are cleaned up to ensure a clean state for retry attempts.\n\n### 4. Dependency Management [1f]\n\nThe `pyproject.toml` file now explicitly lists `pyarrow>=21.0.0` as a dependency. Previously, this might have been an implicit dependency through other packages, but making it explicit ensures the parquet reading functionality is available.\n\n## Why This Reversion?\n\nWhile the PyArrow filesystem approach (commit f5d3539) was more elegant and leveraged built-in HuggingFace integration, there are several reasons this reversion might be preferred:\n\n1. **Transparency**: Users can see exactly what's happening during downloads\n2. **Control**: Explicit retry logic and backoff timing\n3. **Dependencies**: Reduces dependency on huggingface_hub internals\n4. **Debugging**: More detailed error messages and progress indication\n5. **Compatibility**: Direct HTTP is more universally compatible\n\n## Usage Context\n\nThis download mechanism is used by the multiprocessing pool in the `__main__` block:\n\n```python\nwith Pool(processes=args.num_workers) as pool:\n    results = pool.map(download_single_file, ids_to_download)\n```\n\nEach worker process independently downloads a parquet shard with its own retry logic, making the system resilient to individual file download failures.",
+      "parsedTree": [
+        {
+          "text": "Dataset Download Flow: Reversion from pyarrow.fs to Manual Implementation",
+          "reference": null,
+          "indent_level": 0,
+          "children": [
+            {
+              "text": "Module imports",
+              "reference": "karpathy_nanochat_pr32://b/nanochat/dataset.py:10",
+              "indent_level": 4,
+              "children": [
+                {
+                  "text": "[REMOVED] import pyarrow.fs as fs",
+                  "reference": "karpathy_nanochat_pr32://a/nanochat/dataset.py:14",
+                  "indent_level": 8,
+                  "children": []
+                },
+                {
+                  "text": "[KEPT] import pyarrow.parquet as pq",
+                  "reference": "1a",
+                  "indent_level": 8,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "text": "Configuration constants",
+              "reference": "karpathy_nanochat_pr32://b/nanochat/dataset.py:20",
+              "indent_level": 4,
+              "children": [
+                {
+                  "text": "[OLD] BASE_URI = \"hf://datasets/...\"",
+                  "reference": "karpathy_nanochat_pr32://a/nanochat/dataset.py:24",
+                  "indent_level": 8,
+                  "children": []
+                },
+                {
+                  "text": "[NEW] BASE_URL = \"https://huggingface.co/.../resolve/main\"",
+                  "reference": "1b",
+                  "indent_level": 8,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "text": "download_single_file(index)",
+              "reference": "karpathy_nanochat_pr32://b/nanochat/dataset.py:60",
+              "indent_level": 4,
+              "children": [
+                {
+                  "text": "Check if file exists",
+                  "reference": "karpathy_nanochat_pr32://b/nanochat/dataset.py:66",
+                  "indent_level": 8,
+                  "children": [
+                    {
+                      "text": "return True if exists",
+                      "reference": null,
+                      "indent_level": 12,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "text": "[OLD IMPLEMENTATION - REMOVED]",
+                  "reference": null,
+                  "indent_level": 8,
+                  "children": [
+                    {
+                      "text": "Construct hf:// URI",
+                      "reference": "1c",
+                      "indent_level": 12,
+                      "children": []
+                    },
+                    {
+                      "text": "try: fs.copy_files(uri, filepath)",
+                      "reference": "karpathy_nanochat_pr32://a/nanochat/dataset.py:76",
+                      "indent_level": 12,
+                      "children": [
+                        {
+                          "text": "[Built-in retry via huggingface_hub]",
+                          "reference": null,
+                          "indent_level": 16,
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "text": "except: print error and return False",
+                      "reference": "karpathy_nanochat_pr32://a/nanochat/dataset.py:77",
+                      "indent_level": 12,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "text": "[NEW IMPLEMENTATION - ADDED]",
+                  "reference": null,
+                  "indent_level": 8,
+                  "children": [
+                    {
+                      "text": "Construct HTTPS URL",
+                      "reference": "karpathy_nanochat_pr32://b/nanochat/dataset.py:71",
+                      "indent_level": 12,
+                      "children": [
+                        {
+                          "text": "url = f\"{BASE_URL}/{filename}\"",
+                          "reference": null,
+                          "indent_level": 16,
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "text": "Manual retry loop: 5 attempts",
+                      "reference": "karpathy_nanochat_pr32://b/nanochat/dataset.py:76",
+                      "indent_level": 12,
+                      "children": [
+                        {
+                          "text": "for attempt in range(1, 6):",
+                          "reference": null,
+                          "indent_level": 16,
+                          "children": [
+                            {
+                              "text": "try block:",
+                              "reference": null,
+                              "indent_level": 20,
+                              "children": [
+                                {
+                                  "text": "requests.get(url, stream=True, timeout=30)",
+                                  "reference": "1d",
+                                  "indent_level": 24,
+                                  "children": []
+                                },
+                                {
+                                  "text": "response.raise_for_status()",
+                                  "reference": "karpathy_nanochat_pr32://b/nanochat/dataset.py:79",
+                                  "indent_level": 24,
+                                  "children": []
+                                },
+                                {
+                                  "text": "Write to temp file (.tmp suffix)",
+                                  "reference": "karpathy_nanochat_pr32://b/nanochat/dataset.py:81",
+                                  "indent_level": 24,
+                                  "children": [
+                                    {
+                                      "text": "Stream chunks (1MB each)",
+                                      "reference": "karpathy_nanochat_pr32://b/nanochat/dataset.py:83",
+                                      "indent_level": 28,
+                                      "children": []
+                                    }
+                                  ]
+                                },
+                                {
+                                  "text": "os.rename(temp_path, filepath)",
+                                  "reference": "karpathy_nanochat_pr32://b/nanochat/dataset.py:87",
+                                  "indent_level": 24,
+                                  "children": []
+                                },
+                                {
+                                  "text": "return True",
+                                  "reference": "karpathy_nanochat_pr32://b/nanochat/dataset.py:89",
+                                  "indent_level": 24,
+                                  "children": []
+                                }
+                              ]
+                            },
+                            {
+                              "text": "except (RequestException, IOError):",
+                              "reference": "karpathy_nanochat_pr32://b/nanochat/dataset.py:91",
+                              "indent_level": 20,
+                              "children": [
+                                {
+                                  "text": "Print error with attempt number",
+                                  "reference": "karpathy_nanochat_pr32://b/nanochat/dataset.py:92",
+                                  "indent_level": 24,
+                                  "children": []
+                                },
+                                {
+                                  "text": "Cleanup partial files (.tmp and main)",
+                                  "reference": "karpathy_nanochat_pr32://b/nanochat/dataset.py:94",
+                                  "indent_level": 24,
+                                  "children": []
+                                },
+                                {
+                                  "text": "if attempt < max_attempts:",
+                                  "reference": null,
+                                  "indent_level": 24,
+                                  "children": [
+                                    {
+                                      "text": "wait_time = 2^attempt",
+                                      "reference": "1e",
+                                      "indent_level": 28,
+                                      "children": []
+                                    },
+                                    {
+                                      "text": "time.sleep(wait_time)",
+                                      "reference": "karpathy_nanochat_pr32://b/nanochat/dataset.py:104",
+                                      "indent_level": 28,
+                                      "children": []
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "text": "return False (all attempts failed)",
+                          "reference": "karpathy_nanochat_pr32://b/nanochat/dataset.py:109",
+                          "indent_level": 16,
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Dependencies",
+              "reference": null,
+              "indent_level": 4,
+              "children": [
+                {
+                  "text": "pyproject.toml: Added \"pyarrow>=21.0.0\"",
+                  "reference": "1f",
+                  "indent_level": 8,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

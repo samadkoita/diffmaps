@@ -8,20 +8,24 @@ interface DiffMapTreeProps {
   onNodeClick: (path: string, line: number) => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
+  hideSearch?: boolean;
 }
 
 export const DiffMapTree: React.FC<DiffMapTreeProps> = ({
   traces,
   onNodeClick,
   searchQuery,
-  onSearchChange
+  onSearchChange,
+  hideSearch = false
 }) => {
   return (
     <div className="h-full flex flex-col bg-[#1c2128]">
-      <SearchBar
-        searchQuery={searchQuery}
-        onSearchChange={onSearchChange}
-      />
+      {!hideSearch && (
+        <SearchBar
+          searchQuery={searchQuery}
+          onSearchChange={onSearchChange}
+        />
+      )}
 
       <div className="flex-1 overflow-y-auto px-2 py-3 bg-[#1c2128]">
         {traces.length === 0 ? (

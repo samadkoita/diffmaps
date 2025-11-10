@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "DiffMaps",
+  "version": "0.1.0",
+  "description": "Visualize code changes with interactive codemaps",
+  "permissions": [
+    "sidePanel"
+  ],
+  "background": {
+    "service_worker": "extension/background.js"
+  },
+  "action": {
+    "default_title": "Open DiffMaps"
+  },
+  "side_panel": {
+    "default_path": "extension/sidepanel.html"
+  },
+  "icons": {
+    "16": "extension/icons/icon16.png",
+    "48": "extension/icons/icon48.png",
+    "128": "extension/icons/icon128.png"
+  }
+}
