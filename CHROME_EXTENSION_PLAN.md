@@ -182,15 +182,20 @@ diffmaps/
 
 ---
 
+## Completed Beyond MVP ✅
+
+- ✅ **GitHub anchor navigation** - SHA256 hash calculation + L/R detection
+- ✅ **Background service worker** - Opens side panel on icon click
+- ✅ **Smart L/R detection** - Parses git diff path format (a/ vs b/)
+- ✅ **Chrome tabs API** - Updates main window URL with anchors
+
 ## Deferred to Phase 2
 
-- GitHub page detection
+- GitHub page detection (auto-detect commit/PR pages)
 - Automatic side panel opening on GitHub commits
-- Backend integration (localhost:8000)
-- GitHub anchor navigation
-- Chrome storage for caching
-- Content scripts
-- Background service worker (message passing)
+- Backend integration (localhost:8000 for generating diffmaps)
+- Chrome storage for caching diffmaps
+- Content scripts for advanced GitHub integration
 
 ---
 

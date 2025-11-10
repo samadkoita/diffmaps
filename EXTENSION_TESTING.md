@@ -14,6 +14,8 @@ A Chrome extension with a side panel that displays the DiffMaps tree UI using mo
 - ✅ Metadata display showing commit info
 - ✅ Full styling with GitHub dark theme
 - ✅ Mock data from existing JSON files
+- ✅ **GitHub diff navigation** - Click nodes to jump to code locations
+- ✅ **Line range support** - Navigate to multi-line code blocks (e.g., lines 100-104)
 
 ## How to Test
 
@@ -61,10 +63,14 @@ A Chrome extension with a side panel that displays the DiffMaps tree UI using mo
 - Click arrows to expand/collapse tree nodes
 - Scroll through the tree
 
-**Click Nodes:**
+**Navigate to GitHub Diff:**
+- Open a GitHub commit or PR page (e.g., `https://github.com/karpathy/nanochat/commit/...`)
+- Open the DiffMaps side panel
 - Click on a tree node (location box)
-- Check browser console (F12) - should see log: `Node clicked: {path, line}`
-- Navigation to GitHub will be implemented in Phase 2
+- The GitHub page should navigate to the corresponding line in the diff
+- Check browser console (F12) - should see logs:
+  - `Node clicked: {path, line}`
+  - `Navigating to: #diff-{hash}R{line}`
 
 ### 4. Verify Mock Data
 
@@ -78,14 +84,17 @@ All should load correctly from the dropdown.
 
 ## Known Limitations (MVP)
 
-These are intentionally deferred to Phase 2:
+Currently implemented:
+- ✅ GitHub diff navigation (click nodes to jump to lines)
+- ✅ Left (L) vs Right (R) detection from path prefix (a/ vs b/)
+- ✅ Background service worker (opens side panel)
+- ✅ SHA256 hash calculation for GitHub anchors
 
-- ❌ No GitHub page detection
-- ❌ No automatic side panel opening
-- ❌ No backend integration
-- ❌ No GitHub anchor navigation
-- ❌ Clicking nodes only logs to console
-- ❌ No content scripts or background workers
+Still deferred:
+- ❌ No automatic GitHub page detection
+- ❌ No automatic side panel opening on GitHub commits
+- ❌ No backend integration (uses mock data only)
+- ❌ No content scripts for advanced GitHub integration
 
 ## Troubleshooting
 
@@ -107,6 +116,12 @@ These are intentionally deferred to Phase 2:
 **Styling looks broken:**
 - Check that `assets/sidepanel--*.css` exists in dist
 - Reload the extension
+
+**Navigation not working:**
+- Make sure you're on a GitHub commit/PR diff page first
+- Extension needs permission to access GitHub URLs (grant when prompted)
+- Check console for error messages
+- Verify the file path in the DiffMap matches GitHub's path exactly
 
 ## Development Workflow
 

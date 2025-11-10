@@ -12,16 +12,19 @@
     - use_calculator_modified()
     - eval_with_timeout() as before
     - Your ASCII diagram should contain no filler words. 
-- Backend API
-- Frontend:
+<!-- - Backend API -->
+<!-- - Frontend:
     - Select Repo
     - Enter base commit
-    - Enter head commit
+    - Enter head commit -->
 - UI Polish and improvemets
 - Multiple traces: Sub-agents. How to ensure non-overlapping? 
 - Font of the diff is way too big and other stuff is 
 - Streaming while agent generating response
-- Wire up: You give a PR link / codebase link, etc. and the backend automatically handles things.
+- 
+<!-- - Wire up: You give a PR link / codebase link, etc. and the backend automatically handles things.
     - Checks if the codebase is present in the backend
-    - If not, clones it and creates a diff
-
+    - If not, clones it and creates a diff -->
+- UI wise: Easier to understand what has changed
+    - Green / Red
+    - Should be clear what exactly has changed
