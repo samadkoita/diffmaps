@@ -70,7 +70,6 @@ const GitHubPRLanding: React.FC = () => {
 
     setLoading(true);
     setIsAnalyzing(true);
-    setProgress(prev => [...prev, 'Validating GitHub PR...']);
 
     try {
       const response = await fetch('/api/process-github-pr', {
