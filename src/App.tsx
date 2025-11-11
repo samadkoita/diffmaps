@@ -32,7 +32,7 @@ const DEFAULT_CONFIG = {
 function getUrlParams() {
   const params = new URLSearchParams(window.location.search);
   return {
-    mock: params.get('mock') === 'true',
+    mock: params.get('mock'),
     repo_path: params.get('repo') || DEFAULT_CONFIG.repo_path,
     base_commit: params.get('base') || DEFAULT_CONFIG.base_commit,
     target_commit: params.get('target') || DEFAULT_CONFIG.target_commit,
@@ -122,11 +122,11 @@ function App() {
             throw new Error('Failed to load generated diffmap');
           }
           diffmapData = await response.json();
-        } else if (params.mock) {
-          // Mock mode: Load static file
-          const diffmapResponse = await fetch('/output/diffmap_nanochat_20251109_152015.json');
+        } else if (params.mock && params.mock !== 'false') {
+          // Mock mode: Load static file from URL parameter
+          const diffmapResponse = await fetch(`/output/diffmap_${params.mock}.json`);
           if (!diffmapResponse.ok) {
-            throw new Error('Failed to load diffmap JSON');
+            throw new Error(`Failed to load diffmap: diffmap_${params.mock}.json`);
           }
           diffmapData = await diffmapResponse.json();
         } else {
